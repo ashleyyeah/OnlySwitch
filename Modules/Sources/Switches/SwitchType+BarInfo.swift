@@ -288,6 +288,12 @@ extension SwitchType {
                 onImage: NSImage(named: "claude_logo"),
                 offImage: NSImage(named: "claude_logo")
             )
+        case .antigravityUsage:
+            return SwitchBarInfo(
+                title: "Antigravity Usage",
+                onImage: NSImage(systemSymbolName: "sparkles"),
+                offImage: NSImage(systemSymbolName: "sparkles")
+            )
         case .codexUsage:
             return SwitchBarInfo(
                 title: "Codex Usage",

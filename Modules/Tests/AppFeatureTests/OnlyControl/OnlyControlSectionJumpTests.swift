@@ -12,6 +12,7 @@ struct OnlyControlSectionJumpTests {
         #expect(SectionBar.Section.detailSection(for: .brightness) == .brightness)
         #expect(SectionBar.Section.detailSection(for: .agentUsage(.claude)) == .claudeUsage)
         #expect(SectionBar.Section.detailSection(for: .agentUsage(.codex)) == .codexUsage)
+        #expect(SectionBar.Section.detailSection(for: .agentUsage(.antigravity)) == .antigravityUsage)
         #expect(SectionBar.Section.detailSection(for: .systemStatus(.disk)) == .systemMonitor)
         #expect(SectionBar.Section.detailSection(for: .mediaPlayer(.radio)) == nil)
         #expect(SectionBar.Section.detailSection(for: .control(.init(unit: .builtIn, id: "1"))) == nil)

@@ -99,6 +99,8 @@ extension SwitchType {
             return DesktopPetSwitch()
         case .claudeUsage:
             return ClaudeUsageSwitch()
+        case .antigravityUsage:
+            return AntigravityUsageSwitch()
         case .codexUsage:
             return CodexUsageSwitch()
         case .reverseScrollDirection:

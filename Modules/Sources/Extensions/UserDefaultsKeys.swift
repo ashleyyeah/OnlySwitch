@@ -153,6 +153,8 @@ public extension UserDefaults {
         //OnlyAgent
         public static let showClaudeUsageTab = "showClaudeUsageTabKey"
         public static let didInstallClaudeUsageSwitch = "didInstallClaudeUsageSwitchKey"
+        public static let showAntigravityUsageTab = "showAntigravityUsageTabKey"
+        public static let didInstallAntigravityUsageSwitch = "didInstallAntigravityUsageSwitchKey"
         public static let showCodexUsageTab = "showCodexUsageTabKey"
         public static let didInstallCodexUsageSwitch = "didInstallCodexUsageSwitchKey"
         public static let showAphroditeTab = "showAphroditeTabKey"
@@ -210,7 +212,7 @@ public extension UserDefaults {
             displayBrightnessEnabled, externalDisplayDDCEnabled, showBrightnessTab, smoothBrightnessTransitions, combinedBrightnessDimming, allowZeroSoftwareBrightness, controlWithBrightnessKeys,
             nightShiftStrength, nightShiftStartDate, nightShiftEndDate, isNightShiftScheduleOn,
             sticker,
-            showCodexUsageTab, showClaudeUsageTab, showAphroditeTab, currentAIModel, ollamaUrl, openAIHost,
+            showCodexUsageTab, showClaudeUsageTab, showAntigravityUsageTab, showAphroditeTab, currentAIModel, ollamaUrl, openAIHost,
             keyLightBrightness,
             authenticatorEnabled,
             ScreenSaverInterval, checkUpdateOnLaunch, hideMenuAfterRunning, canPlayEffectSound,

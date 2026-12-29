@@ -13,7 +13,7 @@ struct TabVisibilitySettingsTests {
     @Test func everyOptionalTabIsManageableAndControlsIsNot() {
         #expect(SectionBar.Section.manageable == SectionBar.Section.allCases.filter { $0 != .controls })
         #expect(!SectionBar.Section.manageable.contains(.controls))
-        #expect(SectionBar.Section.manageable.count == 12)
+        #expect(SectionBar.Section.manageable.count == 13)
     }
 
     @Test func tabsBackedByDefaultsUseTheExistingSharedKeys() {
@@ -21,6 +21,7 @@ struct TabVisibilitySettingsTests {
         #expect(SectionBar.Section.systemMonitor.visibilityDefaultsKey == UserDefaults.Key.showSystemMonitorTab)
         #expect(SectionBar.Section.codexUsage.visibilityDefaultsKey == UserDefaults.Key.showCodexUsageTab)
         #expect(SectionBar.Section.claudeUsage.visibilityDefaultsKey == UserDefaults.Key.showClaudeUsageTab)
+        #expect(SectionBar.Section.antigravityUsage.visibilityDefaultsKey == UserDefaults.Key.showAntigravityUsageTab)
         #expect(SectionBar.Section.aphrodite.visibilityDefaultsKey == UserDefaults.Key.showAphroditeTab)
         #expect(SectionBar.Section.xcodeCleaner.visibilityDefaultsKey == UserDefaults.Key.showXcodeCleanerTab)
         #expect(SectionBar.Section.appUninstaller.visibilityDefaultsKey == UserDefaults.Key.showAppUninstallerTab)
@@ -224,7 +225,7 @@ struct TabVisibilitySettingsTests {
 
     @Test func schedulesAndBrowserTabsAreLastAndUseTheirSymbols() {
         let all = SectionBar.sections(authenticator: true, soundMixer: true, systemMonitor: true, codexUsage: true,
-            claudeUsage: true, aphrodite: true, xcodeCleaner: true, appUninstaller: true, screenshots: true,
+            claudeUsage: true, antigravityUsage: true, aphrodite: true, xcodeCleaner: true, appUninstaller: true, screenshots: true,
             brightness: true, schedules: true, browser: true)
         #expect(all.suffix(2) == [.schedules, .browser])
         #expect(all.count == SectionBar.Section.allCases.count)

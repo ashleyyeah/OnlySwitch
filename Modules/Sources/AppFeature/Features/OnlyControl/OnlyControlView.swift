@@ -36,6 +36,7 @@ struct OnlyControlView: View {
     private let screenshotSectionRevealStore = SettingsVM.shared.screenshotSectionRevealStore
     @State private var sectionViewportHeight: CGFloat?
     @AppStorage(UserDefaults.Key.showClaudeUsageTab) private var showClaudeUsageTab = true
+    @AppStorage(UserDefaults.Key.showAntigravityUsageTab) private var showAntigravityUsageTab = true
     @AppStorage(UserDefaults.Key.showCodexUsageTab) private var showCodexUsageTab = true
     @AppStorage(UserDefaults.Key.showSystemMonitorTab) private var showSystemMonitorTab = true
     @AppStorage(UserDefaults.Key.showAphroditeTab) private var showAphroditeTab = true
@@ -140,6 +141,8 @@ struct OnlyControlView: View {
                 systemMonitorPage
             case .claudeUsage:
                 claudeUsagePage
+            case .antigravityUsage:
+                antigravityUsagePage
             case .codexUsage:
                 codexUsagePage
             case .xcodeCleaner:
@@ -214,6 +217,14 @@ struct OnlyControlView: View {
         }
     }
 
+    private var antigravityUsagePage: some View {
+        VStack(spacing: 0) {
+            if #available(macOS 14.0, *) {
+                AntigravityUsagePanelContainer(managesScrolling: false)
+            }
+        }
+    }
+
     private var aphroditePage: some View {
         Group {
             if #available(macOS 26.0, *) {
@@ -267,6 +278,7 @@ struct OnlyControlView: View {
             systemMonitor: showSystemMonitorTab,
             codexUsage: showCodexUsageTab,
             claudeUsage: showClaudeUsageTab,
+            antigravityUsage: showAntigravityUsageTab,
             aphrodite: showAphroditeTab,
             xcodeCleaner: showXcodeCleanerTab,
             appUninstaller: showAppUninstallerTab,

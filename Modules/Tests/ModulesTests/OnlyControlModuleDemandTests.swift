@@ -29,11 +29,11 @@ struct OnlyControlModuleDemandTests {
 
     @Test func repeatedKindsCollapse() {
         let demand = OnlyControlModuleDemand(kinds: [.systemStatus(.cpu), .systemStatus(.disk), .agentUsage(.claude), .agentUsage(.claude),
-                                                     .agentUsage(.codex), .brightness, .soundMixer(.system)])
+                                                     .agentUsage(.codex), .agentUsage(.antigravity), .brightness, .soundMixer(.system)])
         #expect(demand.systemStatus)
         #expect(demand.brightness)
         #expect(demand.soundMixer)
-        #expect(demand.agents == [.claude, .codex])
+        #expect(demand.agents == [.claude, .codex, .antigravity])
         #expect(demand.mediaSources.isEmpty)
     }
 

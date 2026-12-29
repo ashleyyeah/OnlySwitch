@@ -5,7 +5,7 @@ public enum OnlyControlStrings {
         "Edit Controls", "Control Gallery", "Search Controls", "No Matching Controls", "All Controls Added",
         "Remove", "Size", "Small", "Wide", "Large", "Full Width", "Move Earlier", "Move Later", "Reset Layout",
         "Your saved Controls layout could not be read. Reset it to edit.",
-        "Media", "Agent Usage", "System Status", "System Volume",
+        "Media", "Agent Usage", "System Status", "System Volume", "Antigravity Usage",
         "Not Playing", "Previous", "Next", "Grant Access", "Open %@",
         "Allow OnlySwitch to control %@ to show artwork, progress and previous track.",
         "OnlySwitch is not allowed to control %@. Turn it on in System Settings → Privacy & Security → Automation.",

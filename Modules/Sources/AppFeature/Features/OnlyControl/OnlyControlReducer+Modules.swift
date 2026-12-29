@@ -79,14 +79,21 @@ extension OnlyControlReducer {
             let now = now
             let gainsClaude = new.agents.contains(.claude) && !old.agents.contains(.claude)
             let gainsCodex = new.agents.contains(.codex) && !old.agents.contains(.codex)
+            let gainsAntigravity = new.agents.contains(.antigravity) && !old.agents.contains(.antigravity)
             if gainsClaude, OnlyControlUsageRefreshPolicy.shouldRefresh(lastFetchedAt: state.claudeUsage.snapshot?.fetchedAt, now: now) {
                 effects.append(.send(.claudeUsage(.task)))
             }
             if gainsCodex, OnlyControlUsageRefreshPolicy.shouldRefresh(lastFetchedAt: state.codexUsage.snapshot?.fetchedAt, now: now) {
                 effects.append(.send(.codexUsage(.task)))
             }
+            if gainsAntigravity, OnlyControlUsageRefreshPolicy.shouldRefresh(lastFetchedAt: state.antigravityUsage.snapshot?.fetchedAt, now: now) {
+                effects.append(.send(.antigravityUsage(.task)))
+            }
             if old.agents.contains(.claude), !new.agents.contains(.claude) {
                 effects.append(.send(.claudeUsage(.cancel)))
+            }
+            if old.agents.contains(.antigravity), !new.agents.contains(.antigravity) {
+                effects.append(.send(.antigravityUsage(.cancel)))
             }
         }
         if new.mediaSources != old.mediaSources {
@@ -104,6 +111,7 @@ extension SectionBar.Section {
         case .brightness: .brightness
         case .agentUsage(.claude): .claudeUsage
         case .agentUsage(.codex): .codexUsage
+        case .agentUsage(.antigravity): .antigravityUsage
         case .systemStatus: .systemMonitor
         case .control, .mediaPlayer: nil
         }

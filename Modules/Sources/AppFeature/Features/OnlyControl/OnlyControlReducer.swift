@@ -44,6 +44,8 @@ struct OnlyControlReducer {
                 return false
             } else if lhs.claudeUsage != rhs.claudeUsage {
                 return false
+            } else if lhs.antigravityUsage != rhs.antigravityUsage {
+                return false
             } else if lhs.codexUsage != rhs.codexUsage {
                 return false
             } else if lhs.moduleDemand != rhs.moduleDemand {
@@ -81,6 +83,7 @@ struct OnlyControlReducer {
         var layout = OnlyControlLayoutFeature.State()
         var nowPlaying = NowPlayingFeature.State()
         var claudeUsage = ClaudeUsageReducer.State()
+        var antigravityUsage = AntigravityUsageReducer.State()
         var codexUsage = CodexUsageReducer.State()
         var moduleDemand = OnlyControlModuleDemand.none
         var airPodsLevels: [OnlyControlAirPodsBattery.Level] = []
@@ -105,6 +108,7 @@ struct OnlyControlReducer {
         case layout(OnlyControlLayoutFeature.Action)
         case nowPlaying(NowPlayingFeature.Action)
         case claudeUsage(ClaudeUsageReducer.Action)
+        case antigravityUsage(AntigravityUsageReducer.Action)
         case codexUsage(CodexUsageReducer.Action)
         case refreshCatalog
         case catalogInputLoaded(OnlyControlCatalogInput)
@@ -127,6 +131,7 @@ struct OnlyControlReducer {
         Scope(state: \.layout, action: \.layout) { OnlyControlLayoutFeature() }
         Scope(state: \.nowPlaying, action: \.nowPlaying) { NowPlayingFeature() }
         Scope(state: \.claudeUsage, action: \.claudeUsage) { ClaudeUsageReducer() }
+        Scope(state: \.antigravityUsage, action: \.antigravityUsage) { AntigravityUsageReducer() }
         Scope(state: \.codexUsage, action: \.codexUsage) { CodexUsageReducer() }
 
         Reduce { state, action in
@@ -283,7 +288,7 @@ struct OnlyControlReducer {
                 case .dashboardAction:
                     return .none
 
-                case .systemMonitor, .nowPlaying, .claudeUsage, .codexUsage:
+                case .systemMonitor, .nowPlaying, .claudeUsage, .antigravityUsage, .codexUsage:
                     return .none
 
                 case .refreshAirPodsBattery:
