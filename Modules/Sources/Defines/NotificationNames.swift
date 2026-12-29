@@ -24,6 +24,7 @@ public extension Notification.Name {
     static let menuBarExpansionStyleChanged = Notification.Name("menuBarExpansionStyleChanged")
     static let liveMenuBarIconsChanged = Notification.Name("liveMenuBarIconsChanged")
     static let menubarCollapsable = Notification.Name(rawValue: "menubarCollapsableNotificationName")
+    static let hideMenuBarDividerChanged = Notification.Name("hideMenuBarDividerChanged")
     static let changeAutoMenubarCollapseTime = Notification.Name(rawValue: "changeAutoMenubarCollapseTime")
     static let toggleMenubarCollapse = Notification.Name(rawValue: "toggleMenubarCollapse")
     static let settingsWindowOpened = Notification.Name(rawValue: "settingsWindowOpened")

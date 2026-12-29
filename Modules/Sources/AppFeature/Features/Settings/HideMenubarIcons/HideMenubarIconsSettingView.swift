@@ -35,6 +35,13 @@ struct HideMenubarIconsSettingView: View {
                 Text("On macOS 27, hiding menu bar icons also hides Now Playing and may hide Camera, AirDrop, Focus, and Timer. macOS does not allow OnlySwitch to keep these items visible while hiding is active.".localized())
                     .padding(.horizontal, 5)
                     .padding(.bottom)
+
+                if !vm.usesSecondRow {
+                    Toggle("Hide divider icon when icons are hidden".localized(), isOn: $vm.hideDividerWhenCollapsed)
+                        .toggleStyle(.switch)
+                        .padding(.horizontal, 5)
+                        .padding(.bottom)
+                }
             }
             Divider()
             if vm.supportsSecondRow {

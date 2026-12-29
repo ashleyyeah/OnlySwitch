@@ -72,6 +72,8 @@ public extension UserDefaults {
         public static let isMenubarCollapse = "isMenubarCollapseKey"
         public static let autoCollapseMenubarTime = "autoCollapseMenubarTimeKey"
         public static let menubarCollapsable = "menubarCollapsableKey"
+        /// On macOS 27+, hide the divider (mark) item while icons are collapsed in inline mode.
+        public static let hideMenuBarDividerWhenCollapsed = "hideMenuBarDividerWhenCollapsed"
         //Switch
         public static let didInstallTailscaleSwitch = "didInstallTailscaleSwitchKey"
         public static let SwitchState = "SwitchStateKey"

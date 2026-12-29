@@ -92,6 +92,22 @@ extension StatusBarController {
                 }
             }
         }
+
+        // The divider preference and the expansion style decide whether a collapsed bar hides it.
+        for name in [Notification.Name.hideMenuBarDividerChanged, .menuBarExpansionStyleChanged] {
+            NotificationCenter.default.addObserver(
+                forName: name,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    self.syncMarkItemVisibility(
+                        isCollapsed: self.menuBarIconHidingCoordinator.appliedCollapse == true
+                    )
+                }
+            }
+        }
     }
 
     @MainActor

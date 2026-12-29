@@ -34,18 +34,29 @@ extension StatusBarController {
 
         let visibilityReader = MenuBarRowAXReader()
         menuBarIconHidingCoordinator.controlsPresent = { [weak self] in
-            guard let self, self.isMarkItemValidPosition,
+            guard let self else { return false }
+            let tolerance = AXMenuBarVisibleItemResolver.markerPositionTolerance
+            if self.shouldHideMarkItemWhileCollapsed {
+                // The divider is hidden while collapsed, so only the main control can prove visibility.
+                guard let bounds = self.displayBounds(of: self.mainItem),
+                      let mainX = self.screenMidX(of: self.mainItem) else { return false }
+                return await visibilityReader.currentProcessControlsVisible(
+                    markerX: nil, mainX: mainX, bounds: bounds, tolerance: tolerance
+                )
+            }
+            guard self.isMarkItemValidPosition,
                   let bounds = self.displayBounds(of: self.markItem),
                   let markerX = self.screenMidX(of: self.markItem),
                   let mainX = self.screenMidX(of: self.mainItem) else { return false }
             return await visibilityReader.currentProcessControlsVisible(
                 markerX: markerX, mainX: mainX, bounds: bounds,
-                tolerance: AXMenuBarVisibleItemResolver.markerPositionTolerance
+                tolerance: tolerance
             )
         }
         menuBarIconHidingCoordinator.onControlLoss = { [weak self] in
             guard let self else { return }
             self.secondRow?.cancel()
+            self.syncMarkItemVisibility(isCollapsed: false)
             HideMenubarIconsSwitch.shared.recoverMissingControls(owner: self.menuBarTransitionOwner)
             Logger.statusBar.warning("Restored menu bar after losing OnlySwitch controls")
         }
@@ -56,7 +67,13 @@ extension StatusBarController {
                 do {
                     try await Task.sleep(for: .milliseconds(delay))
                 } catch { return false }
-                guard let self, self.isMarkItemValidPosition, resolver.bothControlsVisible() else {
+                guard let self else { return false }
+                // A hidden divider can't be re-found, so verify the main control alone.
+                let controlsVisible = self.shouldHideMarkItemWhileCollapsed
+                    ? self.screenMidX(of: self.mainItem)?.isFinite == true
+                        && resolver.bothControlsVisible(requireMarker: false)
+                    : self.isMarkItemValidPosition && resolver.bothControlsVisible()
+                guard controlsVisible else {
                     Logger.statusBar.warning("Reverting menu bar collapse because OnlySwitch controls are missing")
                     return false
                 }
@@ -79,6 +96,7 @@ extension StatusBarController {
             guard let self else { throw MenuBarIconHidingError.nativeOperationFailed }
             self.secondRow?.cancel()
             try await self.menuBarIconHidingCoordinator.setCollapsed(isCollapsed)
+            self.syncMarkItemVisibility(isCollapsed: isCollapsed)
         }
         observeMenuBarInterruptions()
     }
@@ -171,6 +189,28 @@ extension StatusBarController {
 
     private func recoverFromFailedMenuBarStartup() async {
         try? await menuBarIconHidingCoordinator.setCollapsed(false)
+        syncMarkItemVisibility(isCollapsed: false)
         HideMenubarIconsSwitch.shared.resetPersistedStateAfterFailedStartup()
+    }
+
+    /// True when the divider may be hidden while icons are collapsed: native backend, inline style,
+    /// and the preference enabled.
+    var shouldHideMarkItemWhileCollapsed: Bool {
+        menuBarIconHidingCoordinator.backend == .nativeVisibilityAssertion
+            && Preferences.shared.resolvedMenuBarStyle != .secondRow
+            && Preferences.shared.hideMenuBarDividerWhenCollapsed
+    }
+
+    /// Applies divider visibility for a collapse state. Only the native backend needs this;
+    /// the legacy spacer already resizes `markItem` itself.
+    func syncMarkItemVisibility(isCollapsed: Bool) {
+        guard menuBarIconHidingCoordinator.backend == .nativeVisibilityAssertion else { return }
+        if isCollapsed && shouldHideMarkItemWhileCollapsed {
+            markItem?.length = 0
+            markItem?.button?.image = nil
+        } else {
+            markItem?.length = MarkItemLength.normal
+            updateMarkButtonImage()
+        }
     }
 }

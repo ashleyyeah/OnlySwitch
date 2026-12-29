@@ -181,15 +181,18 @@ final class AXMenuBarVisibleItemResolver: MenuBarVisibleItemResolving {
 
     static let markerPositionTolerance: CGFloat = 4
 
-    func bothControlsVisible() -> Bool {
+    /// - Parameter requireMarker: false when the divider item is hidden, so only the main control proves visibility.
+    func bothControlsVisible(requireMarker: Bool = true) -> Bool {
         // Use a single fresh window snapshot. The two tolerance ranges must not overlap.
-        guard let markerX = markerScreenX(), markerX.isFinite,
-              let mainX = mainItemScreenX(), mainX.isFinite,
-              mainX - markerX > 2 * Self.markerPositionTolerance,
+        guard let mainX = mainItemScreenX(), mainX.isFinite,
               let own = ownBundleIdentifier(), !own.isEmpty,
               let items = try? source.visibleMenuBarItems() else { return false }
-        return Self.menuBarShowsOwnItem(at: markerX, in: items, ownBundleIdentifiers: [own])
-            && Self.menuBarShowsOwnItem(at: mainX, in: items, ownBundleIdentifiers: [own])
+        if requireMarker {
+            guard let markerX = markerScreenX(), markerX.isFinite,
+                  mainX - markerX > 2 * Self.markerPositionTolerance,
+                  Self.menuBarShowsOwnItem(at: markerX, in: items, ownBundleIdentifiers: [own]) else { return false }
+        }
+        return Self.menuBarShowsOwnItem(at: mainX, in: items, ownBundleIdentifiers: [own])
     }
 
     private static func menuBarShowsOwnItem(

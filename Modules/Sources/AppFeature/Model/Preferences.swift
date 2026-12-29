@@ -189,6 +189,13 @@ final class Preferences: @unchecked Sendable {
         }
     }
 
+    @UserDefaultValue(key: UserDefaults.Key.hideMenuBarDividerWhenCollapsed, defaultValue: true)
+    var hideMenuBarDividerWhenCollapsed: Bool {
+        didSet {
+            NotificationCenter.default.post(name: .hideMenuBarDividerChanged, object: hideMenuBarDividerWhenCollapsed)
+        }
+    }
+
     @UserDefaultValue(key: UserDefaults.Key.autoCollapseMenubarTime, defaultValue: 0)
     var autoCollapseMenubarTime:Int {
         didSet {

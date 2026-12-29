@@ -120,6 +120,17 @@ class HideMenubarIconsSettingVM:ObservableObject {
         }
     }
     
+    var hideDividerWhenCollapsed: Bool {
+        get {
+            return preferences.hideMenuBarDividerWhenCollapsed
+        }
+        set {
+            // Preferences is a class, so changing its property doesn't fire @Published.
+            objectWillChange.send()
+            preferences.hideMenuBarDividerWhenCollapsed = newValue
+        }
+    }
+
     var automaticallyHideTime:Int {
         get {
             return preferences.autoCollapseMenubarTime

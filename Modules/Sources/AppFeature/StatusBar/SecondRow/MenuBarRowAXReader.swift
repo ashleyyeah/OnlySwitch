@@ -68,11 +68,13 @@ actor MenuBarRowAXReader {
 
     /// Read the actual menu bar, not our own AXExtrasMenuBar. AppKit continues
     /// reporting the original frames even when MenuBarAgent has hidden them.
+    /// - Parameter markerX: nil when the divider item is hidden, so only the main control proves visibility.
     func currentProcessControlsVisible(
-        markerX: CGFloat, mainX: CGFloat, bounds: CGRect, tolerance: CGFloat
+        markerX: CGFloat? = nil, mainX: CGFloat, bounds: CGRect, tolerance: CGFloat
     ) -> Bool {
         deadline = .now + .milliseconds(350)
-        guard mainX - markerX > 2 * tolerance, AXIsProcessTrusted(),
+        if let markerX, !(mainX - markerX > 2 * tolerance) { return false }
+        guard AXIsProcessTrusted(),
               let agent = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.MenuBarAgent").first
         else { return false }
 
@@ -86,7 +88,7 @@ actor MenuBarRowAXReader {
         var main = false
         for group in groups {
             guard let frame = frame(group), frame.intersects(bounds) else { continue }
-            let atMarker = abs(frame.midX - markerX) <= tolerance
+            let atMarker = markerX.map { abs(frame.midX - $0) <= tolerance } ?? false
             let atMain = abs(frame.midX - mainX) <= tolerance
             guard atMarker || atMain else { continue }
             let children: [AXUIElement] = read(group, kAXChildrenAttribute) ?? []
@@ -96,7 +98,8 @@ actor MenuBarRowAXReader {
             }) else { continue }
             marker = marker || atMarker
             main = main || atMain
-            if marker && main { return true }
+            // Without a marker position the main control alone satisfies the check.
+            if markerX == nil ? main : (marker && main) { return true }
         }
         return false
     }
