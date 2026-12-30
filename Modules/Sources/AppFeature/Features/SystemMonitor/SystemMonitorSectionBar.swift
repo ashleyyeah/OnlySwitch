@@ -11,6 +11,7 @@ enum SectionBar {
         case systemMonitor
         case codexUsage
         case claudeUsage
+        case antigravityUsage
         case aphrodite
         case xcodeCleaner
         case appUninstaller
@@ -38,6 +39,7 @@ enum SectionBar {
             case .systemMonitor: "System Monitor"
             case .codexUsage: "Codex Usage"
             case .claudeUsage: "Claude Usage"
+            case .antigravityUsage: "Antigravity Usage"
             case .aphrodite: "Aphrodite"
             case .xcodeCleaner: "Xcode Cleaner"
             case .appUninstaller: "App Uninstaller"
@@ -56,6 +58,7 @@ enum SectionBar {
             case .systemMonitor: "waveform.path.ecg"
             case .codexUsage: "gauge.with.dots.needle.50percent"
             case .claudeUsage: "gauge.with.dots.needle.50percent"
+            case .antigravityUsage: "sparkles"
             case .aphrodite: "sparkles.rectangle.stack"
             case .xcodeCleaner: "hammer.fill"
             case .appUninstaller: "trash.fill"
@@ -71,7 +74,7 @@ enum SectionBar {
             switch self {
             case .codexUsage: "openai_logo"
             case .claudeUsage: "claude_logo"
-            case .controls, .authenticator, .soundMixer, .systemMonitor, .aphrodite, .xcodeCleaner, .appUninstaller, .screenshots, .brightness, .schedules, .browser: nil
+            case .controls, .authenticator, .soundMixer, .systemMonitor, .antigravityUsage, .aphrodite, .xcodeCleaner, .appUninstaller, .screenshots, .brightness, .schedules, .browser: nil
             }
         }
     }
@@ -82,6 +85,7 @@ enum SectionBar {
         systemMonitor: Bool,
         codexUsage: Bool,
         claudeUsage: Bool = false,
+        antigravityUsage: Bool = false,
         aphrodite: Bool = false,
         xcodeCleaner: Bool = false,
         appUninstaller: Bool = false,
@@ -93,7 +97,7 @@ enum SectionBar {
     ) -> [Section] {
         let isVisible: [Section: Bool] = [
             .authenticator: authenticator, .soundMixer: soundMixer, .systemMonitor: systemMonitor,
-            .codexUsage: codexUsage, .claudeUsage: claudeUsage, .aphrodite: aphrodite,
+            .codexUsage: codexUsage, .claudeUsage: claudeUsage, .antigravityUsage: antigravityUsage, .aphrodite: aphrodite,
             .xcodeCleaner: xcodeCleaner, .appUninstaller: appUninstaller, .screenshots: screenshots,
             .brightness: brightness, .schedules: schedules, .browser: browser,
         ]

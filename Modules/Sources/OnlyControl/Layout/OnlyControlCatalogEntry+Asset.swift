@@ -8,6 +8,7 @@ public extension OnlyControlCatalogEntry {
         switch agent {
         case .claude: return "claude_logo"
         case .codex: return "openai_logo"
+        case .antigravity: return nil
         }
     }
 }

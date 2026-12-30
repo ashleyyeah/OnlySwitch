@@ -219,6 +219,7 @@ struct OnlyControlModulesLifecycleTests {
         rhs = lhs; rhs.layout.layout.entries = [.init(id: "status.cpu", size: .small)]; #expect(lhs != rhs)
         rhs = lhs; rhs.nowPlaying.activeSources = [.radio]; #expect(lhs != rhs)
         rhs = lhs; rhs.claudeUsage.isRefreshing = true; #expect(lhs != rhs)
+        rhs = lhs; rhs.antigravityUsage.isRefreshing = true; #expect(lhs != rhs)
         rhs = lhs; rhs.codexUsage.isRefreshing = true; #expect(lhs != rhs)
         rhs = lhs; rhs.moduleDemand.brightness = true; #expect(lhs != rhs)
         rhs = lhs; rhs.airPodsLevels = [.init(component: .left, fraction: 1)]; #expect(lhs != rhs)

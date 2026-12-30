@@ -66,6 +66,7 @@ extension SectionBar.Section {
         case .systemMonitor: UserDefaults.Key.showSystemMonitorTab
         case .codexUsage: UserDefaults.Key.showCodexUsageTab
         case .claudeUsage: UserDefaults.Key.showClaudeUsageTab
+        case .antigravityUsage: UserDefaults.Key.showAntigravityUsageTab
         case .aphrodite: UserDefaults.Key.showAphroditeTab
         case .xcodeCleaner: UserDefaults.Key.showXcodeCleanerTab
         case .appUninstaller: UserDefaults.Key.showAppUninstallerTab

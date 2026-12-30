@@ -119,6 +119,9 @@ final class SwitchManager: @unchecked Sendable {
         if !UserDefaults.standard.bool(forKey: UserDefaults.Key.didInstallClaudeUsageSwitch) {
             discoveredTypes.insert(.claudeUsage)
         }
+        if !UserDefaults.standard.bool(forKey: UserDefaults.Key.didInstallAntigravityUsageSwitch) {
+            discoveredTypes.insert(.antigravityUsage)
+        }
         if !UserDefaults.standard.bool(forKey: UserDefaults.Key.didInstallCodexUsageSwitch) {
             discoveredTypes.insert(.codexUsage)
         }
@@ -147,6 +150,9 @@ final class SwitchManager: @unchecked Sendable {
         SwitchVisibilityState.setVisibleTypes(visibleTypes, in: .standard)
         if discoveredTypes.contains(.claudeUsage) {
             UserDefaults.standard.set(true, forKey: UserDefaults.Key.didInstallClaudeUsageSwitch)
+        }
+        if discoveredTypes.contains(.antigravityUsage) {
+            UserDefaults.standard.set(true, forKey: UserDefaults.Key.didInstallAntigravityUsageSwitch)
         }
         if discoveredTypes.contains(.codexUsage) {
             UserDefaults.standard.set(true, forKey: UserDefaults.Key.didInstallCodexUsageSwitch)

@@ -4,7 +4,7 @@ import OnlyAgent
 import OnlyControl
 import SwiftUI
 
-/// Cached Claude or Codex usage. It never starts a refresh, which could show a Keychain prompt.
+/// Cached Claude, Codex, or Antigravity usage. It never starts a refresh, which could show a Keychain prompt.
 struct AgentUsageModuleView: View {
     let agent: OnlyControlAgent
     let size: OnlyControlModuleSize
@@ -27,6 +27,13 @@ struct AgentUsageModuleView: View {
                 snapshot?.session.map { .init(percent: $0.remainingPercent, resetAt: $0.resetAt) },
                 snapshot?.weekly.map { .init(percent: $0.remainingPercent, resetAt: $0.resetAt) },
                 store.codexUsage.failureMessage != nil
+            )
+        case .antigravity:
+            let snapshot = store.antigravityUsage.snapshot
+            return (
+                snapshot?.session.map { .init(percent: $0.remainingPercent, resetAt: $0.resetAt) },
+                snapshot?.weekly.map { .init(percent: $0.remainingPercent, resetAt: $0.resetAt) },
+                store.antigravityUsage.failure != nil
             )
         }
     }

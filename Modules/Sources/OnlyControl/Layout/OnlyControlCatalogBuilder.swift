@@ -57,6 +57,8 @@ public enum OnlyControlCatalogBuilder {
         entries.append(.init(kind: .agentUsage(.codex), title: "Codex Usage".localized(),
                              symbolName: "chevron.left.forwardslash.chevron.right",
                              iconData: nil, legacyOrderKey: nil, defaultWeight: 0))
+        entries.append(.init(kind: .agentUsage(.antigravity), title: "Antigravity Usage".localized(),
+                             symbolName: "sparkles", iconData: nil, legacyOrderKey: nil, defaultWeight: 0))
         for metric in OnlyControlStatusMetric.allCases where metric != .battery || input.hasInternalBattery {
             entries.append(.init(kind: .systemStatus(metric), title: metric.titleKey.localized(),
                                  symbolName: metric.symbolName, iconData: nil, legacyOrderKey: nil, defaultWeight: 0))

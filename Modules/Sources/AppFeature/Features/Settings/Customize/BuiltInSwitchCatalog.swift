@@ -62,7 +62,7 @@ enum BuiltInSwitchCatalog {
             .cleanupAndStorage
 
         case .keepAwake, .bluetooth, .pomodoroTimer, .lowpowerMode, .fkey,
-             .aiCommender, .authenticator, .codexUsage, .claudeUsage, .systemMonitor,
+             .aiCommender, .authenticator, .codexUsage, .claudeUsage, .antigravityUsage, .systemMonitor,
              .aphrodite, .tailscale:
             .productivityAndTools
 

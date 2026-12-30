@@ -73,6 +73,7 @@ struct OnlyControlCatalogBuilderTests {
         #expect(!none.contains("mixer.system"))
         #expect(none.contains("usage.claude"))
         #expect(none.contains("usage.codex"))
+        #expect(none.contains("usage.antigravity"))
         #expect(["status.cpu", "status.gpu", "status.memory", "status.disk", "status.network"].allSatisfy(none.contains))
 
         let all = OnlyControlCatalogBuilder.build(.init(

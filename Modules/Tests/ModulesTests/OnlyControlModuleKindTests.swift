@@ -11,7 +11,7 @@ struct OnlyControlModuleKindTests {
         .mediaPlayer(.radio), .mediaPlayer(.appleMusic), .mediaPlayer(.spotify), .mediaPlayer(.backgroundNoise),
         .soundMixer(.system), .soundMixer(.app(bundleID: "com.google.Chrome")),
         .brightness,
-        .agentUsage(.claude), .agentUsage(.codex),
+        .agentUsage(.claude), .agentUsage(.codex), .agentUsage(.antigravity),
         .systemStatus(.cpu), .systemStatus(.gpu), .systemStatus(.memory), .systemStatus(.disk), .systemStatus(.network),
         .systemStatus(.battery),
     ]
@@ -32,6 +32,7 @@ struct OnlyControlModuleKindTests {
         #expect(OnlyControlModuleKind.soundMixer(.app(bundleID: "com.spotify.client")).persistentID == "mixer.app.com.spotify.client")
         #expect(OnlyControlModuleKind.brightness.persistentID == "brightness")
         #expect(OnlyControlModuleKind.agentUsage(.codex).persistentID == "usage.codex")
+        #expect(OnlyControlModuleKind.agentUsage(.antigravity).persistentID == "usage.antigravity")
         #expect(OnlyControlModuleKind.systemStatus(.network).persistentID == "status.network")
     }
 

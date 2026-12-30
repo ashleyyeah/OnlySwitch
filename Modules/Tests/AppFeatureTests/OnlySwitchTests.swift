@@ -256,6 +256,23 @@ private struct TestModelCatalog: Decodable {
 }
 
 @MainActor
+@Test func antigravityUsageBuiltInSwitchControlsTabVisibility() async throws {
+    var isVisible = true
+    let control = AntigravityUsageSwitch(
+        visibility: { isVisible },
+        setVisibility: { isVisible = $0 }
+    )
+
+    #expect(control.type == .antigravityUsage)
+    #expect(SwitchType.antigravityUsage.barInfo().title == "Antigravity Usage")
+    #expect(await control.currentStatus())
+
+    try await control.operateSwitch(isOn: false)
+
+    #expect(await control.currentStatus() == false)
+}
+
+@MainActor
 @Test func codexUsageBuiltInSwitchControlsTabVisibility() async throws {
     var isVisible = true
     let control = CodexUsageSwitch(

@@ -52,6 +52,7 @@ struct OnlySwitchListView: View {
     @State private var aphroditeStore: StoreOf<AphroditeReducer>
     private let screenshotSectionRevealStore = SettingsVM.shared.screenshotSectionRevealStore
     @AppStorage(UserDefaults.Key.showClaudeUsageTab) private var showClaudeUsageTab = true
+    @AppStorage(UserDefaults.Key.showAntigravityUsageTab) private var showAntigravityUsageTab = true
     @AppStorage(UserDefaults.Key.showCodexUsageTab) private var showCodexUsageTab = true
     @AppStorage(UserDefaults.Key.showSystemMonitorTab) private var showSystemMonitorTab = true
     @AppStorage(UserDefaults.Key.showAphroditeTab) private var showAphroditeTab = true
@@ -121,6 +122,10 @@ struct OnlySwitchListView: View {
                         case .claudeUsage:
                             if #available(macOS 14.0, *) {
                                 ClaudeUsagePanelContainer(managesScrolling: false)
+                            }
+                        case .antigravityUsage:
+                            if #available(macOS 14.0, *) {
+                                AntigravityUsagePanelContainer(managesScrolling: false)
                             }
                         case .codexUsage:
                             if #available(macOS 14.0, *) {
@@ -302,6 +307,7 @@ struct OnlySwitchListView: View {
             systemMonitor: showSystemMonitorTab,
             codexUsage: showCodexUsageTab,
             claudeUsage: showClaudeUsageTab,
+            antigravityUsage: showAntigravityUsageTab,
             aphrodite: showAphroditeTab,
             xcodeCleaner: showXcodeCleanerTab,
             appUninstaller: showAppUninstallerTab,

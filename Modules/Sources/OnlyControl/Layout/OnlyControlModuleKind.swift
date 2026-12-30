@@ -42,7 +42,7 @@ public enum OnlyControlMixerTarget: Hashable, Sendable {
     case app(bundleID: String)
 }
 
-public enum OnlyControlAgent: String, CaseIterable, Hashable, Sendable { case claude, codex }
+public enum OnlyControlAgent: String, CaseIterable, Hashable, Sendable { case claude, codex, antigravity }
 
 /// Mirrors `RemoteCore.SystemMonitorMetric` raw values without depending on RemoteCore.
 public enum OnlyControlStatusMetric: String, CaseIterable, Hashable, Sendable {

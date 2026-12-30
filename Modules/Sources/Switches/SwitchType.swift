@@ -79,6 +79,7 @@ public enum SwitchType: String, CaseIterable, Sendable {
     case xcodeCleaner
     case appUninstaller
     case tailscale
+    case antigravityUsage
 
     public var legacyIdentifier: UInt64 {
         switch self {
@@ -131,6 +132,7 @@ public enum SwitchType: String, CaseIterable, Sendable {
         case .xcodeCleaner: 70_368_744_177_664
         case .appUninstaller: 140_737_488_355_328
         case .tailscale: 281_474_976_710_656
+        case .antigravityUsage: 562_949_953_421_312
         }
     }
 
