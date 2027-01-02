@@ -42,6 +42,8 @@ extension RemoteHost {
         },
         trackpad: RemoteTrackpadClient = .unavailable,
         skywalk: RemoteSkywalkClient = .unavailable,
+        menuBarSpacing: RemoteMenuBarSpacingService = .unavailable,
+        homeAssistant: RemoteHomeAssistantService = .unavailable,
         screenshots: RemoteScreenshotsService = .unavailable,
         codexUsage: @escaping @Sendable (Bool) async -> Result<RemoteCodexUsageSnapshot, RemoteProtocolError> = { _ in
             .failure(.init(code: .actionNotSupported, message: "Codex usage is unavailable"))
@@ -88,6 +90,8 @@ extension RemoteHost {
             brightnessCommand: brightnessCommand,
             trackpad: trackpad,
             skywalk: skywalk,
+            menuBarSpacing: menuBarSpacing,
+            homeAssistant: homeAssistant,
             screenshots: screenshots,
             codexUsage: codexUsage,
             claudeUsage: claudeUsage

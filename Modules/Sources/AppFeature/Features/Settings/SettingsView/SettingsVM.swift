@@ -17,10 +17,12 @@ import Extensions
 import Screenshots
 import Tailscale
 import DisplayBrightness
+import MenuBarSpacing
 import RadioBrowser
 import Scheduler
 import ScreenGuide
 import WebBrowser
+import HomeAssistant
 
 enum SettingsItem: String, CaseIterable {
     case General = "General"
@@ -32,6 +34,7 @@ enum SettingsItem: String, CaseIterable {
     case Evolution = "Evolution"
     case Schedules = "Schedules"
     case Browser = "Browser"
+    case HomeAssistant = "Home Assistant"
     case ModelProviders = "Model Providers"
     case Aphrodite = "Aphrodite"
     case AirPods = "AirPods"
@@ -55,7 +58,7 @@ enum SettingsItem: String, CaseIterable {
 
     /// Recently added pages that show a "New" sidebar badge until first opened.
     /// Add every new Settings page here (see AGENTS.md).
-    static let newItems: Set<SettingsItem> = [.DesktopPet, .ScreenGuide]
+    static let newItems: Set<SettingsItem> = [.DesktopPet, .ScreenGuide, .HomeAssistant]
 
     /// Pages that need the model layer are hidden where it is unavailable.
     static func available(supportsModels: Bool) -> [SettingsItem] {
@@ -86,6 +89,7 @@ enum SettingsItem: String, CaseIterable {
         case .Evolution: "wand.and.stars"
         case .Schedules: "calendar.badge.clock"
         case .Browser: "safari"
+        case .HomeAssistant: "house"
         case .ModelProviders: "brain"
         case .Aphrodite: "sparkles"
         case .AirPods: "airpodspro"
@@ -120,6 +124,7 @@ enum SettingsItem: String, CaseIterable {
         case .Evolution: .purple
         case .Schedules: .red
         case .Browser: .blue
+        case .HomeAssistant: .cyan
         case .ModelProviders: .mint
         case .Aphrodite: .orange
         case .AirPods: .cyan
@@ -259,8 +264,8 @@ class SettingsVM: ObservableObject {
         AppUninstallerFeature()
     }
 
-    let screenshotSectionRevealStore = Store(initialState: ScreenshotSectionRevealFeature.State()) {
-        ScreenshotSectionRevealFeature()
+    let sectionRevealStore = Store(initialState: SectionRevealFeature.State()) {
+        SectionRevealFeature()
     }
 
     /// The single session store for the Screenshots tab, shared by the popover list, OnlyControl and Settings.
@@ -280,6 +285,12 @@ class SettingsVM: ObservableObject {
         DisplayBrightnessFeature()
     } withDependencies: {
         $0.displayBrightnessClient = .app
+    }
+
+    lazy var menuBarSpacingStore = Store(initialState: MenuBarSpacingFeature.State()) {
+        MenuBarSpacingFeature()
+    } withDependencies: {
+        $0.menuBarSpacingClient = .app
     }
 
     lazy var tailscaleStore = Store(initialState: TailscaleFeature.State()) {
@@ -306,6 +317,9 @@ class SettingsVM: ObservableObject {
     /// The single browser store shared by Settings, the popover list and OnlyControl. Live web views belong to
     /// `BrowserWebViewPool.shared`, so pages survive tab switches and popover closes.
     lazy var browserStore = Store(initialState: BrowserFeature.State()) { BrowserFeature() }
+
+    /// The one session with Home Assistant, shared by the tab and its settings page.
+    lazy var homeAssistantStore = HomeAssistantFeature.appStore()
 
     init() {
         seenNewItems = newBadgeTracker.seenItems()
@@ -337,16 +351,16 @@ extension ScreenshotPresentationClient {
     static func app(
         defaults: UserDefaults,
         notificationCenter: NotificationCenter,
-        revealStore: StoreOf<ScreenshotSectionRevealFeature>? = nil,
+        revealStore: StoreOf<SectionRevealFeature>? = nil,
         appearance: @escaping @MainActor () -> SwitchListAppearance = {
             SwitchListAppearance(rawValue: Preferences.shared.currentAppearance) ?? .single
         }
     ) -> Self {
-        let revealStore = revealStore ?? SettingsVM.shared.screenshotSectionRevealStore
+        let revealStore = revealStore ?? SettingsVM.shared.sectionRevealStore
         return Self(
             revealScreenshotsSection: {
                 guard defaults.object(forKey: UserDefaults.Key.showScreenshotsTab) as? Bool ?? true else { return false }
-                revealStore.send(.request(appearance() == .onlyControl ? .onlyControl : .popover))
+                revealStore.send(.request(.screenshots, in: appearance() == .onlyControl ? .onlyControl : .popover))
                 notificationCenter.post(name: .revealScreenshotsSection, object: nil)
                 return true
             },
@@ -366,36 +380,5 @@ extension ScreenshotPresentationClient {
             reduceMotion: { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
             hideHost: { notificationCenter.post(name: .shouldHidePopover, object: nil) }
         )
-    }
-}
-
-/// Keeps a section request until its host exists, including the first presentation after launch.
-@Reducer
-struct ScreenshotSectionRevealFeature {
-    enum Host: Equatable, Sendable {
-        case popover
-        case onlyControl
-    }
-
-    @ObservableState
-    struct State: Equatable, Sendable {
-        var pendingHost: Host?
-    }
-
-    enum Action: Equatable, Sendable {
-        case request(Host)
-        case consumed(Host)
-    }
-
-    var body: some ReducerOf<Self> {
-        Reduce { state, action in
-            switch action {
-            case let .request(host):
-                state.pendingHost = host
-            case let .consumed(host):
-                if state.pendingHost == host { state.pendingHost = nil }
-            }
-            return .none
-        }
     }
 }

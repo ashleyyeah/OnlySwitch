@@ -82,6 +82,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "MenuBarSpacingTests"
+               BuildableName = "MenuBarSpacingTests"
+               BlueprintName = "MenuBarSpacingTests"
+               ReferencedContainer = "container:Modules">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "DisplayDDCTests"
                BuildableName = "DisplayDDCTests"
                BlueprintName = "DisplayDDCTests"
@@ -125,6 +135,16 @@
                BlueprintIdentifier = "WebBrowserTests"
                BuildableName = "WebBrowserTests"
                BlueprintName = "WebBrowserTests"
+               ReferencedContainer = "container:Modules">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "HomeAssistantTests"
+               BuildableName = "HomeAssistantTests"
+               BlueprintName = "HomeAssistantTests"
                ReferencedContainer = "container:Modules">
             </BuildableReference>
          </TestableReference>

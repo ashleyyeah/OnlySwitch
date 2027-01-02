@@ -265,8 +265,9 @@ struct SettingsFeature {
         case let .connecting(id), let .authenticated(id), let .offline(id, _), let .revoked(id),
              let .sessionStarted(id, _), let .catalog(id, _, _), let .catalogInvalidated(id, _),
              let .statusSnapshot(id, _), let .status(id, _), let .action(id, _), let .soundMixer(id, _),
-             let .systemMonitor(id, _), let .brightness(id, _), let .trackpad(id, _), let .screenshots(id, _),
-             let .aphroditeLibraryChanged(id, _), let .skywalkVoice(id, _):
+             let .systemMonitor(id, _), let .brightness(id, _), let .menuBarSpacing(id, _), let .trackpad(id, _), let .screenshots(id, _),
+             let .aphroditeLibraryChanged(id, _), let .skywalkVoice(id, _), let .homeAssistant(id, _),
+             let .homeAssistantResult(id, _):
             macID = id
         }
         guard state.pairedMacs[id: macID] != nil else { return .none }
@@ -296,8 +297,8 @@ struct SettingsFeature {
                 }
             }
             .cancellable(id: CancelID.catalogSave(id), cancelInFlight: true)
-        case .sessionStarted, .catalogInvalidated, .statusSnapshot, .status, .action, .soundMixer, .systemMonitor, .brightness, .trackpad, .screenshots,
-             .aphroditeLibraryChanged, .skywalkVoice:
+        case .sessionStarted, .catalogInvalidated, .statusSnapshot, .status, .action, .soundMixer, .systemMonitor, .brightness, .menuBarSpacing, .trackpad, .screenshots,
+             .aphroditeLibraryChanged, .skywalkVoice, .homeAssistant, .homeAssistantResult:
             break
         }
         return .none

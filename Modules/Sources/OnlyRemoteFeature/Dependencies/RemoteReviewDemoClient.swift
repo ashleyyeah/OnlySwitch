@@ -17,7 +17,7 @@ actor RemoteReviewDemoRuntime {
     var hasCompletedInitialSetup = true
     var pairedMacs: [PairedMac] = []
     var selectedMacID: UUID? = studioMacID
-    private var authenticatedMacID: UUID? = studioMacID
+    var authenticatedMacID: UUID? = studioMacID
     private var authenticatedSessionID: UUID? = sessionID
     var layouts: [UUID: MacDashboardLayout] = [:]
     var systemMonitorLayouts: [UUID: MacSystemMonitorLayout] = [:]
@@ -33,6 +33,9 @@ actor RemoteReviewDemoRuntime {
     private var isSoundMixerStreaming = false
     private var brightnessSnapshot = RemoteReviewDemoRuntime.makeBrightnessSnapshot()
     private var isBrightnessStreaming = false
+    private var menuBarSpacing = RemoteReviewDemoMenuBarSpacing()
+    private var isMenuBarSpacingStreaming = false
+    var homeAssistant = RemoteReviewDemoHomeAssistant()
     private var screenshotLibrary = RemoteReviewDemoRuntime.makeScreenshotLibrary()
     private var isScreenshotsStreaming = false
 
@@ -249,6 +252,26 @@ actor RemoteReviewDemoRuntime {
         publish(.brightness(macID, brightnessSnapshot))
     }
 
+    func setMenuBarSpacingStreaming(_ enabled: Bool) {
+        isMenuBarSpacingStreaming = enabled
+        publishMenuBarSpacing()
+    }
+
+    func sendMenuBarSpacing(_ command: RemoteMenuBarSpacingCommand) {
+        menuBarSpacing.perform(command)
+        // Like the Mac: a change of spacing or a new look for apps is reported as running first.
+        switch command {
+        case .setSpacing, .reset, .refreshApps: publishMenuBarSpacing(isUpdatingApps: true)
+        case .apply: break
+        }
+        publishMenuBarSpacing()
+    }
+
+    private func publishMenuBarSpacing(isUpdatingApps: Bool = false) {
+        guard isMenuBarSpacingStreaming, let macID = authenticatedMacID else { return }
+        publish(.menuBarSpacing(macID, menuBarSpacing.snapshot(isUpdatingApps: isUpdatingApps)))
+    }
+
     func requestTrackpadStatus() {
         guard let macID = authenticatedMacID else { return }
         publish(.trackpad(macID, .init(accessibilityGranted: true)))
@@ -371,7 +394,7 @@ actor RemoteReviewDemoRuntime {
         }
     }
 
-    private func publish(_ event: RemoteConnectionEvent) {
+    func publish(_ event: RemoteConnectionEvent) {
         guard eventContinuations.isEmpty == false else {
             eventBacklog.append(event)
             return
@@ -422,6 +445,9 @@ actor RemoteReviewDemoRuntime {
         isSoundMixerStreaming = false
         brightnessSnapshot = Self.makeBrightnessSnapshot()
         isBrightnessStreaming = false
+        menuBarSpacing = .init()
+        isMenuBarSpacingStreaming = false
+        homeAssistant = .init()
         screenshotLibrary = Self.makeScreenshotLibrary()
         isScreenshotsStreaming = false
     }

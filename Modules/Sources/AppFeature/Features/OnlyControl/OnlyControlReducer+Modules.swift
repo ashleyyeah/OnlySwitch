@@ -33,9 +33,23 @@ extension OnlyControlReducer {
         let storedMixerIDs = state.layout.layout.entries.map(\.id)
             .filter { $0.hasPrefix(prefix) }
             .map { String($0.dropFirst(prefix.count)) }
-        return .run { @MainActor [host] send in
-            await send(.catalogInputLoaded(host.catalogInput(items, storedMixerIDs)))
+        let storedEntityIDs = state.layout.layout.entries.compactMap { entry -> String? in
+            guard case let .homeAssistant(entityID) = OnlyControlModuleKind(persistentID: entry.id) else { return nil }
+            return entityID
         }
+        return .run { @MainActor [host] send in
+            await send(.catalogInputLoaded(host.catalogInput(items, storedMixerIDs, storedEntityIDs)))
+        }
+    }
+
+    /// Listens while the view exists. A repeated `.task` replaces the subscription.
+    func homeAssistantCatalogListener() -> EffectOf<Self> {
+        .run { @MainActor [host] send in
+            for await _ in host.homeAssistantCatalogChanges() {
+                send(.homeAssistantCatalogChanged)
+            }
+        }
+        .cancellable(id: CancelID.homeAssistantCatalog, cancelInFlight: true)
     }
 
     /// One formula for System Monitor visibility: the monitor tab or a status module on the Controls page.
@@ -75,6 +89,14 @@ extension OnlyControlReducer {
             let active = new.brightness
             effects.append(.run { @MainActor [host] _ in host.setBrightnessActive(active) })
         }
+        if new.menuBarSpacing != old.menuBarSpacing {
+            let active = new.menuBarSpacing
+            effects.append(.run { @MainActor [host] _ in host.setMenuBarSpacingActive(active) })
+        }
+        if new.homeAssistant != old.homeAssistant {
+            let active = new.homeAssistant
+            effects.append(.run { @MainActor [host] _ in host.setHomeAssistantActive(active) })
+        }
         if new.agents != old.agents {
             let now = now
             let gainsClaude = new.agents.contains(.claude) && !old.agents.contains(.claude)
@@ -109,11 +131,13 @@ extension SectionBar.Section {
         switch kind {
         case .soundMixer: .soundMixer
         case .brightness: .brightness
+        case .menuBarSpacing: .menuBarSpacing
         case .agentUsage(.claude): .claudeUsage
         case .agentUsage(.codex): .codexUsage
         case .agentUsage(.antigravity): .antigravityUsage
         case .systemStatus: .systemMonitor
         case .control, .mediaPlayer: nil
+        case .homeAssistant: .homeAssistant
         }
     }
 }

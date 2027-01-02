@@ -12,6 +12,7 @@ struct RemoteCustomizeModuleKindTests {
         (.appVolume(appID: "com.apple.Music"), "mixer.app.com.apple.Music"),
         (.brightness(displayID: 0), "brightness.0"),
         (.brightness(displayID: 4_294_967_295), "brightness.4294967295"),
+        (.menuBarSpacing, "menuBarSpacing"),
         (.systemStatus(.cpu), "status.cpu"),
         (.systemStatus(.gpu), "status.gpu"),
         (.systemStatus(.memory), "status.memory"),
@@ -20,6 +21,8 @@ struct RemoteCustomizeModuleKindTests {
         (.systemStatus(.battery), "status.battery"),
         (.agentUsage(.codex), "usage.codex"),
         (.agentUsage(.claude), "usage.claude"),
+        (.homeAssistant(entityID: "light.desk_lamp"), "ha.light.desk_lamp"),
+        (.homeAssistant(entityID: "sensor.power_2"), "ha.sensor.power_2"),
     ])
     func persistentIDRoundTrips(kind: RemoteCustomizeModuleKind, id: String) {
         #expect(kind.persistentID == id)
@@ -29,8 +32,9 @@ struct RemoteCustomizeModuleKindTests {
     @Test(arguments: [
         "", "control.", "control.builtIn", "control.builtIn.", "control.unknown.2", "control..2",
         "mixer.app.", "mixer.systems", "mixer.", "brightness.", "brightness.-1", "brightness.abc",
-        "brightness.4294967296", "widget.clock",
+        "brightness.4294967296", "widget.clock", "menuBarSpacing.", "menuBarSpacing.1", "menubarspacing",
         "status.", "status", "status.CPU", "status.cpuu", "status.fan", "usage.", "usage", "usage.Codex", "usage.gemini",
+        "ha", "ha.", "ha.light", "ha.light.", "ha..desk_lamp", "HA.light.desk_lamp",
     ])
     func malformedIDsAreRejected(id: String) {
         #expect(RemoteCustomizeModuleKind(persistentID: id) == nil)
@@ -41,8 +45,10 @@ struct RemoteCustomizeModuleKindTests {
         #expect(RemoteCustomizeModuleKind.systemVolume.plusFeature == .soundMixer)
         #expect(RemoteCustomizeModuleKind.appVolume(appID: "a").plusFeature == .soundMixer)
         #expect(RemoteCustomizeModuleKind.brightness(displayID: 1).plusFeature == .brightness)
-        #expect(RemoteCustomizeModuleCategory.allCases == [.controls, .soundMixer, .brightness, .systemStatus, .agentUsage])
-        #expect(RemoteCustomizeModuleCategory.allCases.map(\.plusFeature) == [nil, .soundMixer, .brightness, nil, nil])
+        #expect(RemoteCustomizeModuleKind.menuBarSpacing.plusFeature == .menuBarSpacing)
+        #expect(RemoteCustomizeModuleKind.homeAssistant(entityID: "light.a").plusFeature == .homeAssistant)
+        #expect(RemoteCustomizeModuleCategory.allCases == [.controls, .soundMixer, .brightness, .menuBarSpacing, .systemStatus, .agentUsage, .homeAssistant])
+        #expect(RemoteCustomizeModuleCategory.allCases.map(\.plusFeature) == [nil, .soundMixer, .brightness, .menuBarSpacing, nil, nil, .homeAssistant])
     }
 
     @Test func categoriesFollowTheOwningTab() {
@@ -50,6 +56,8 @@ struct RemoteCustomizeModuleKindTests {
         #expect(RemoteCustomizeModuleKind.systemVolume.category == .soundMixer)
         #expect(RemoteCustomizeModuleKind.appVolume(appID: "a").category == .soundMixer)
         #expect(RemoteCustomizeModuleKind.brightness(displayID: 1).category == .brightness)
+        #expect(RemoteCustomizeModuleKind.menuBarSpacing.category == .menuBarSpacing)
+        #expect(RemoteCustomizeModuleKind.homeAssistant(entityID: "light.a").category == .homeAssistant)
     }
 
     @Test func sizesAreLimitedPerKind() {
@@ -58,11 +66,24 @@ struct RemoteCustomizeModuleKindTests {
         #expect(control.defaultSize == .small)
         #expect(control.clampedSize(.banner) == .small)
         #expect(control.clampedSize(.wide) == .wide)
-        for slider in [RemoteCustomizeModuleKind.systemVolume, .appVolume(appID: "a"), .brightness(displayID: 1)] {
+        for slider in [RemoteCustomizeModuleKind.systemVolume, .appVolume(appID: "a"), .brightness(displayID: 1), .menuBarSpacing] {
             #expect(slider.allowedSizes == [.wide, .banner])
             #expect(slider.defaultSize == .wide)
             #expect(slider.clampedSize(.small) == .wide)
             #expect(slider.clampedSize(.banner) == .banner)
+        }
+    }
+
+    /// Only a light can have a slider. Whether it has one is not known while the Mac is offline.
+    @Test func homeAssistantSizesFollowTheDomain() {
+        let light = RemoteCustomizeModuleKind.homeAssistant(entityID: "light.desk_lamp")
+        #expect(light.allowedSizes == [.wide, .small, .banner])
+        #expect(light.defaultSize == .wide)
+        for id in ["switch.coffee", "scene.movie", "sensor.temperature", "lightning.a"] {
+            let kind = RemoteCustomizeModuleKind.homeAssistant(entityID: id)
+            #expect(kind.allowedSizes == [.small, .wide], "\(id)")
+            #expect(kind.defaultSize == .small, "\(id)")
+            #expect(kind.brandImageName == nil)
         }
     }
 

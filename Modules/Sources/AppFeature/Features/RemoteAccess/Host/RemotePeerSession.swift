@@ -54,6 +54,8 @@ actor RemotePeerSession {
     let trackpad: RemoteTrackpadClient
     let screenshots: RemoteScreenshotsService
     let skywalk: RemoteSkywalkClient
+    let menuBarSpacing: RemoteMenuBarSpacingService
+    let homeAssistant: RemoteHomeAssistantService
     let claudeUsage: @Sendable () async -> Result<RemoteClaudeUsageSnapshot, RemoteProtocolError>
     let codexUsage: @Sendable (Bool) async -> Result<RemoteCodexUsageSnapshot, RemoteProtocolError>
     let aphroditeSnapshotMessages: @Sendable () async throws -> [RemoteMessage]
@@ -71,6 +73,14 @@ actor RemotePeerSession {
     var systemMonitorTask: Task<Void, Never>?
     var soundMixerTask: Task<Void, Never>?
     var brightnessTask: Task<Void, Never>?
+    var menuBarSpacingTask: Task<Void, Never>?
+    /// Waits for the next snapshot.
+    var homeAssistantTask: Task<Void, Never>?
+    /// The snapshot the connection has not taken yet. At most one.
+    var homeAssistantSend: Task<Void, Never>?
+    var isHomeAssistantSubscribed = false
+    /// Commands whose result is not sent yet.
+    var homeAssistantCommands: [UUID: Task<Void, Never>] = [:]
     var trackpadReportedDenied = false
     var skywalkStatusTask: Task<Void, Never>?
     var skywalkStatuses: AsyncStream<RemoteSkywalkVoiceStatus>.Continuation?
@@ -124,6 +134,8 @@ actor RemotePeerSession {
         screenshots: RemoteScreenshotsService = .unavailable,
         trackpad: RemoteTrackpadClient = .unavailable,
         skywalk: RemoteSkywalkClient = .unavailable,
+        menuBarSpacing: RemoteMenuBarSpacingService = .unavailable,
+        homeAssistant: RemoteHomeAssistantService = .unavailable,
         codexUsage: @escaping @Sendable (Bool) async -> Result<RemoteCodexUsageSnapshot, RemoteProtocolError> = { _ in
             .failure(.init(code: .actionNotSupported, message: "Codex usage is unavailable"))
         },
@@ -168,6 +180,8 @@ actor RemotePeerSession {
         self.screenshots = screenshots
         self.trackpad = trackpad
         self.skywalk = skywalk
+        self.menuBarSpacing = menuBarSpacing
+        self.homeAssistant = homeAssistant
         self.codexUsage = codexUsage
         self.claudeUsage = claudeUsage
         self.aphroditeSnapshotMessages = aphroditeSnapshotMessages
@@ -195,6 +209,7 @@ actor RemotePeerSession {
         stopSystemMonitorStreaming()
         stopSoundMixerStreaming()
         stopBrightnessStreaming()
+        stopMenuBarSpacingStreaming()
         stopScreenshotsStreaming()
         codexUsageTask?.cancel()
         codexUsageTask = nil
@@ -204,6 +219,7 @@ actor RemotePeerSession {
         aphroditeChangesTask?.cancel()
         aphroditeChangesTask = nil
         state = .closed
+        await endHomeAssistant()
         endSkywalkVoice()
         await trackpad.endSession(id)
         await io.cancel()
@@ -217,6 +233,7 @@ actor RemotePeerSession {
         stopSystemMonitorStreaming()
         stopSoundMixerStreaming()
         stopBrightnessStreaming()
+        stopMenuBarSpacingStreaming()
         stopScreenshotsStreaming()
         codexUsageTask?.cancel()
         codexUsageTask = nil
@@ -226,6 +243,7 @@ actor RemotePeerSession {
         aphroditeChangesTask?.cancel()
         aphroditeChangesTask = nil
         state = .closed
+        await endHomeAssistant()
         endSkywalkVoice()
         await trackpad.endSession(id)
         await io.cancel()

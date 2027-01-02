@@ -28,6 +28,8 @@ struct RemoteAppFeatureTests {
         }
         await store.receive(.soundMixer(.entitlementChanged(true))) { $0.soundMixer.isEntitled = true }
         await store.receive(.brightness(.entitlementChanged(true))) { $0.brightness.isEntitled = true }
+        await store.receive(.menuBarSpacing(.entitlementChanged(true))) { $0.menuBarSpacing.isEntitled = true }
+        await store.receive(.homeAssistant(.entitlementChanged(true))) { $0.homeAssistant.isEntitled = true }
         await store.receive(.screenshots(.entitlementChanged(true))) { $0.screenshots.isEntitled = true }
         await store.receive(.skywalk(.accessChanged(.plus))) { $0.skywalk.access = .plus }
         await store.receive(.paywall(.presented(.authoritativeEntitlementUpdated(.active(expirationDate: nil))))) {
@@ -56,6 +58,8 @@ struct RemoteAppFeatureTests {
         }
         await store.receive(.soundMixer(.entitlementChanged(true))) { $0.soundMixer.isEntitled = true }
         await store.receive(.brightness(.entitlementChanged(true))) { $0.brightness.isEntitled = true }
+        await store.receive(.menuBarSpacing(.entitlementChanged(true))) { $0.menuBarSpacing.isEntitled = true }
+        await store.receive(.homeAssistant(.entitlementChanged(true))) { $0.homeAssistant.isEntitled = true }
         await store.receive(.screenshots(.entitlementChanged(true))) { $0.screenshots.isEntitled = true }
         await store.receive(.skywalk(.accessChanged(.plus))) { $0.skywalk.access = .plus }
         await store.receive(.paywall(.presented(.authoritativeEntitlementUpdated(.active(expirationDate: nil))))) {
@@ -83,6 +87,8 @@ struct RemoteAppFeatureTests {
         }
         await store.receive(.soundMixer(.entitlementChanged(true))) { $0.soundMixer.isEntitled = true }
         await store.receive(.brightness(.entitlementChanged(true))) { $0.brightness.isEntitled = true }
+        await store.receive(.menuBarSpacing(.entitlementChanged(true))) { $0.menuBarSpacing.isEntitled = true }
+        await store.receive(.homeAssistant(.entitlementChanged(true))) { $0.homeAssistant.isEntitled = true }
         await store.receive(.screenshots(.entitlementChanged(true))) { $0.screenshots.isEntitled = true }
         await store.receive(.skywalk(.accessChanged(.plus))) { $0.skywalk.access = .plus }
         await store.receive(.paywall(.presented(.authoritativeEntitlementUpdated(.active(expirationDate: nil))))) {
@@ -163,7 +169,7 @@ struct RemoteAppFeatureTests {
         #expect(store.state.paywall == nil)
     }
 
-    @Test(arguments: [RemoteAppPage.soundMixer, .brightness, .screenshots, .aphrodite])
+    @Test(arguments: [RemoteAppPage.soundMixer, .brightness, .menuBarSpacing, .homeAssistant, .screenshots, .aphrodite])
     func selectingPlusPageRefreshesPlusAccess(page: RemoteAppPage) async {
         let store = TestStore(initialState: RemoteAppFeature.State(hasCompletedInitialSetup: true, tabConfiguration: .init())) {
             RemoteAppFeature()
@@ -177,6 +183,12 @@ struct RemoteAppFeatureTests {
         }
         if page == .brightness {
             await store.receive(.brightness(.visibilityChanged(true))) { $0.brightness.isVisible = true }
+        }
+        if page == .menuBarSpacing {
+            await store.receive(.menuBarSpacing(.visibilityChanged(true))) { $0.menuBarSpacing.isVisible = true }
+        }
+        if page == .homeAssistant {
+            await store.receive(.homeAssistant(.scopeChanged(.all))) { $0.homeAssistant.scope = .all }
         }
         if page == .screenshots {
             await store.receive(.screenshots(.visibilityChanged(true))) { $0.screenshots.isVisible = true }
@@ -255,6 +267,87 @@ struct RemoteAppFeatureTests {
         await store.finish()
         #expect(store.state.brightness.isStreaming == false)
         #expect(streaming.value == [true, false])
+    }
+
+    @Test func menuBarSpacingStreamsOnlyWhileVisibleAndForegrounded() async {
+        var state = RemoteAppFeature.State(hasCompletedInitialSetup: true, tabConfiguration: .init())
+        state.pairedMacs = [studio]
+        state.selectedMacID = studio.id
+        state.menuBarSpacing.selectedMacID = studio.id
+        state.menuBarSpacing.connectionState = .authenticated
+        let streaming = LockIsolated<[Bool]>([])
+        let store = TestStore(initialState: state) { RemoteAppFeature() } withDependencies: {
+            $0.remoteConnection.setMenuBarSpacingStreaming = { enabled in streaming.withValue { $0.append(enabled) } }
+            $0.remoteConnection.setForegrounded = { _ in }
+            $0.remoteIdleTimer.setIdleTimerDisabled = { _ in }
+            $0.remoteSubscription.currentEntitlement = { .active(expirationDate: nil) }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.pageSelected(.menuBarSpacing))
+        await store.receive(.menuBarSpacing(.visibilityChanged(true)))
+        await store.receive(.menuBarSpacing(.streamingResponse(.success(true))))
+        await store.receive(.menuBarSpacing(.entitlementChanged(true)))
+        #expect(store.state.menuBarSpacing.isStreaming)
+        #expect(store.state.brightness.isVisible == false)
+
+        let snapshot = RemoteMenuBarSpacingSnapshot.fixture()
+        await store.send(.connectionEvent(.menuBarSpacing(studio.id, snapshot)))
+        await store.receive(.menuBarSpacing(.connectionEvent(.menuBarSpacing(studio.id, snapshot))))
+        #expect(store.state.menuBarSpacing.snapshot == snapshot)
+
+        await store.send(.scenePhaseChanged(false))
+        await store.receive(.menuBarSpacing(.visibilityChanged(false)))
+        await store.finish()
+        #expect(store.state.menuBarSpacing.isStreaming == false)
+        #expect(streaming.value == [true, false])
+    }
+
+    /// What was chosen for one Mac must never reach the next one: neither the open sheet's apps nor a
+    /// slider change that still waits for its debounce.
+    @Test func switchingMacsClosesTheMenuBarSpacingSheetAndSendsNothing() async {
+        let app = RemoteMenuBarSpacingApp(id: "craft|2|20", name: "Craft", hasDockIcon: true, isPending: true)
+        var state = RemoteAppFeature.State(hasCompletedInitialSetup: true, tabConfiguration: .init())
+        state.pairedMacs = [studio, laptop]
+        state.selectedMacID = studio.id
+        state.connectedMacIDs = [studio.id]
+        state.selectedPage = .menuBarSpacing
+        state.menuBarSpacing.isEntitled = true
+        state.menuBarSpacing.selectedMacID = studio.id
+        state.menuBarSpacing.connectionState = .authenticated
+        state.menuBarSpacing.isVisible = true
+        state.menuBarSpacing.isStreamRequested = true
+        state.menuBarSpacing.isStreaming = true
+        state.menuBarSpacing.snapshot = .fixture(apps: [app])
+        state.menuBarSpacing.isConfirming = true
+        state.menuBarSpacing.selection = [app.id]
+        let clock = TestClock()
+        let commands = LockIsolated<[RemoteMenuBarSpacingCommand]>([])
+        let store = TestStore(initialState: state) { RemoteAppFeature() } withDependencies: {
+            $0.continuousClock = clock
+            $0.remoteConnection.select = { _ in }
+            $0.remoteConnection.setMenuBarSpacingStreaming = { _ in }
+            $0.remoteConnection.sendMenuBarSpacing = { command in commands.withValue { $0.append(command) } }
+            $0.remotePersistence.saveAppState = { _ in }
+            $0.remotePersistence.loadSystemMonitorLayout = { _ in nil }
+            $0.remotePersistence.loadAphroditeLibrary = { _ in nil }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.menuBarSpacing(.spacingChanged(6)))
+        await store.send(.macSelected(laptop.id))
+        await store.skipReceivedActions(strict: false)
+        #expect(store.state.menuBarSpacing.selectedMacID == laptop.id)
+        #expect(store.state.menuBarSpacing.isConfirming == false)
+        #expect(store.state.menuBarSpacing.selection.isEmpty)
+        #expect(store.state.menuBarSpacing.snapshot == nil)
+        #expect(store.state.menuBarSpacing.draftSpacing == nil)
+        #expect(store.state.menuBarSpacing.isDragging == false)
+
+        await store.send(.menuBarSpacing(.applyConfirmed))
+        await clock.run()
+        await store.finish()
+        #expect(commands.value.isEmpty)
     }
 
     @Test func trackpadVisibilityFollowsSelectedPageAndForeground() async {
@@ -391,6 +484,8 @@ struct RemoteAppFeatureTests {
         }
         await store.receive(.soundMixer(.entitlementChanged(true))) { $0.soundMixer.isEntitled = true }
         await store.receive(.brightness(.entitlementChanged(true))) { $0.brightness.isEntitled = true }
+        await store.receive(.menuBarSpacing(.entitlementChanged(true))) { $0.menuBarSpacing.isEntitled = true }
+        await store.receive(.homeAssistant(.entitlementChanged(true))) { $0.homeAssistant.isEntitled = true }
         await store.receive(.screenshots(.entitlementChanged(true))) { $0.screenshots.isEntitled = true }
         await store.receive(.skywalk(.accessChanged(.plus))) { $0.skywalk.access = .plus }
 
@@ -404,6 +499,8 @@ struct RemoteAppFeatureTests {
         }
         await store.receive(.soundMixer(.entitlementChanged(false))) { $0.soundMixer.isEntitled = false }
         await store.receive(.brightness(.entitlementChanged(false))) { $0.brightness.isEntitled = false }
+        await store.receive(.menuBarSpacing(.entitlementChanged(false))) { $0.menuBarSpacing.isEntitled = false }
+        await store.receive(.homeAssistant(.entitlementChanged(false))) { $0.homeAssistant.isEntitled = false }
         await store.receive(.screenshots(.entitlementChanged(false))) { $0.screenshots.isEntitled = false }
         await store.receive(.skywalk(.accessChanged(.free))) { $0.skywalk.access = .free }
     }
@@ -644,11 +741,13 @@ struct RemoteAppFeatureTests {
         #expect(store.state.screenshots.connectionState == .connecting)
     }
 
-    @Test(arguments: [RemotePlusFeature.soundMixer, .brightness, .screenshots, .aphrodite, .skywalkMicrophone])
+    @Test(arguments: [RemotePlusFeature.soundMixer, .brightness, .menuBarSpacing, .homeAssistant, .screenshots, .aphrodite, .skywalkMicrophone])
     func plusRequiredOpensThatFeaturesPaywall(feature: RemotePlusFeature) async {
         let action: RemoteAppFeature.Action = switch feature {
         case .soundMixer: .soundMixer(.delegate(.plusRequired))
         case .brightness: .brightness(.delegate(.plusRequired))
+        case .menuBarSpacing: .menuBarSpacing(.delegate(.plusRequired))
+        case .homeAssistant: .homeAssistant(.delegate(.plusRequired))
         case .screenshots: .screenshots(.delegate(.plusRequired))
         case .skywalkMicrophone: .skywalk(.delegate(.plusRequired))
         default: .aphrodite(.delegate(.plusRequired))
@@ -1047,7 +1146,7 @@ struct RemoteAppFeatureTests {
         state.systemMonitorLayoutGeneration &+= 1
     }
 
-    /// The System Monitor, Sound Mixer and Brightness state `syncSettingsState` keeps in step with the
+    /// The System Monitor, Sound Mixer, Brightness, Menu Bar Spacing and Home Assistant state `syncSettingsState` keeps in step with the
     /// root's selected Mac and its connection. A newly selected Mac starts on the default monitor layout.
     private static func syncChildren(
         to id: UUID,
@@ -1063,6 +1162,10 @@ struct RemoteAppFeatureTests {
         state.soundMixer.connectionState = connectionState
         state.brightness.selectedMacID = id
         state.brightness.connectionState = connectionState
+        state.menuBarSpacing.selectedMacID = id
+        state.menuBarSpacing.connectionState = connectionState
+        state.homeAssistant.selectedMacID = id
+        state.homeAssistant.connectionState = connectionState
         state.trackpad.selectedMacID = id
         state.trackpad.connectionState = connectionState
     }
@@ -2802,7 +2905,7 @@ struct RemoteAppTabConfigurationTests {
         await store.send(.pageSelected(page))
     }
 
-    @Test(arguments: [RemoteAppPage.soundMixer, .brightness, .screenshots, .aphrodite])
+    @Test(arguments: [RemoteAppPage.soundMixer, .brightness, .menuBarSpacing, .homeAssistant, .screenshots, .aphrodite])
     func hidingSelectedPlusTabReturnsToControls(page: RemoteAppPage) async {
         var state = RemoteAppFeature.State(hasCompletedInitialSetup: true, tabConfiguration: .init())
         state.selectedPage = page

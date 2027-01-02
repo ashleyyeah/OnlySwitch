@@ -53,6 +53,15 @@ extension RemoteConnectionRuntime {
             eventHub.yield(.soundMixer(macID, snapshot))
         case let .brightnessSnapshot(snapshot):
             eventHub.yield(.brightness(macID, snapshot))
+        case let .menuBarSpacingSnapshot(snapshot):
+            eventHub.yield(.menuBarSpacing(macID, snapshot))
+        case let .homeAssistantSnapshot(snapshot):
+            eventHub.yield(.homeAssistant(macID, snapshot))
+        case let .homeAssistantCommandResult(result):
+            eventHub.yield(.homeAssistantResult(macID, result))
+        case .homeAssistantSubscriptionUpdate, .homeAssistantCommand:
+            // iOS → Mac only.
+            break
         case let .trackpadStatus(status):
             eventHub.yield(.trackpad(macID, status))
         case .trackpadEvents, .trackpadStatusRequest:

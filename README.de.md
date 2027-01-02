@@ -12,9 +12,9 @@
 
 [English](README.md) · **Deutsch** · [简体中文](README.zh-CN.md)
 
-**Mehr Platz in der Menüleiste – mit einer App für deine Schalter.**
+**Ein Symbol in der Menüleiste für deine wichtigsten Mac-Tools.**
 
-OnlySwitch bündelt alltägliche macOS-Funktionen in einer anpassbaren Menüleisten-App: Schreibtischsymbole ausblenden, das Erscheinungsbild ändern, den Mac wach halten oder die Displayaussparung verbergen. Du kannst Schalter und Kurzbefehle hinzufügen, entfernen und neu anordnen, Tastenkürzel zuweisen oder Bedienelemente als Widgets auf dem Schreibtisch platzieren.
+OnlySwitch ist ein anpassbarer Werkzeugkasten für deinen Mac. Schon mit wenigen Schaltern kannst du Schreibtischsymbole ausblenden oder deinen Mac wach halten. Bei Bedarf fügst du Tabs hinzu, um die Lautstärke für jede App einzeln zu regeln und die Systemleistung im Blick zu behalten. Du kannst auch direkt in OnlySwitch Kurzbefehle ausführen und wiederkehrende Aufgaben planen.
 
 <p align="center">
   <img alt="Bedienelemente in OnlySwitch" src="doc/images/onlyswitch-controls.png" width="55%" />
@@ -266,6 +266,7 @@ Der Tab **Open AI** funktioniert auch mit anderen Diensten, die eine OpenAI-komp
 | OpenRouter | `openrouter.ai/api/v1` |
 | TrustedRouter | `api.trustedrouter.com` |
 | MartLLM | `api.martllm.com` |
+| AI/ML API | `api.aimlapi.com` |
 
 Dies sind unabhängige Drittanbieter; deine Anfragen gehen an den Dienst, den du auswählst. Anfragen an TrustedRouter und MartLLM enthalten außerdem den App-Namen OnlySwitch, damit diese Dienste die Nutzung nach App anzeigen können.
 
@@ -363,9 +364,9 @@ Wenn die Funktion aktiv ist, werden Einträge links vom Trennsymbol (Pfeil) ausg
 
 ![](https://github.com/jacklandrin/OnlySwitch/assets/3782279/fdda284e-929f-400e-aba5-9c628f065de6)
 
-Ab macOS 15 kannst du auf der Einstellungsseite dieser Funktion **Ausgeblendete Symbole in einer zweiten Zeile anzeigen** aktivieren. Dafür ist die Berechtigung für Bedienungshilfen nötig; standardmäßig werden App-Symbole angezeigt. Klicke mit der rechten Maustaste auf das Trennsymbol oder aktiviere den Schalter **Menüleistensymbole ausblenden**, um die Symbole links davon auszublenden. Ein Klick auf das Trennsymbol öffnet oder schließt die zweite Zeile mit den ausgeblendeten Symbolen von Drittanbieter-Apps, die sich eindeutig zuordnen lassen. Wählst du ein Symbol, öffnet sich sein ursprüngliches Menü. Bei Bedarf wird die Menüleiste dafür vorübergehend ausgeklappt und nach dem Schließen des Menüs wieder eingeklappt. Lässt sich das nicht feststellen, bleiben die Symbole sichtbar, bis du sie selbst ausblendest. Mit Esc schließt du die Zeile; ein Rechtsklick auf das OnlySwitch-Hauptsymbol blendet alle Symbole ein. Unter macOS 27 enthält die zweite Zeile auch ausgeblendete Systemsymbole wie Ton und WLAN.
+Ab macOS 15 kannst du auf der Einstellungsseite dieser Funktion **Ausgeblendete Symbole in einer zweiten Zeile anzeigen** aktivieren. Dafür ist die Berechtigung für Bedienungshilfen nötig; standardmäßig werden App-Symbole angezeigt. Klicke mit der rechten Maustaste auf das Trennsymbol oder aktiviere den Schalter **Menüleistensymbole ausblenden**, um die Symbole links davon auszublenden. Ein Klick auf das Trennsymbol öffnet oder schließt die zweite Zeile mit den ausgeblendeten Symbolen von Drittanbieter-Apps, die sich eindeutig zuordnen lassen. Die zweite Zeile bleibt nach der Auswahl eines Symbols geöffnet, sodass du mehrere nacheinander verwenden kannst. Klickst du mit der linken Maustaste auf das Symbol einer Drittanbieter-App mit normalem Menü, erscheint darunter eine nachgebaute Kopie dieses Menüs, und deine Auswahl wird an die App weitergegeben. Andernfalls öffnet sich beim Wählen eines Symbols sein ursprüngliches Menü. Bei Bedarf wird die Menüleiste dafür vorübergehend ausgeklappt und nach dem Schließen des Menüs wieder eingeklappt. Lässt sich das nicht feststellen, bleiben die Symbole sichtbar, bis du sie selbst ausblendest. Popover und Fenster werden unter das Symbol verschoben, sofern die App das zulässt. Lässt sich ein Menü nicht exakt nachbauen, sowie bei Rechtsklicks und Systemsymbolen, erscheint das ursprüngliche Menü an seiner üblichen Systemposition. Ein Klick an eine andere Stelle oder auf das Trennsymbol schließt die Zeile. Nachdem du ein Symbol verwendet hast, geht Esc an dessen Popup statt an die Zeile. Ein Rechtsklick auf das OnlySwitch-Hauptsymbol blendet alle Symbole ein. Unter macOS 27 enthält die zweite Zeile auch ausgeblendete Systemsymbole wie Ton und WLAN.
 
-Die Option **Originalsymbole der Menüleiste verwenden** benötigt die Berechtigung für Bildschirmaufnahme. Blende die Symbole nach dem Aktivieren einmal ein und wieder aus, damit sie erfasst werden. macOS 27 verwendet Aufnahmen von kurz vor dem Ausblenden. Unter macOS 15 und 26 werden Symbole mit eigenem Fenster aktualisiert, solange die Zeile geöffnet ist. Ist keine Aufnahme möglich, erscheint das App-Symbol. Die Bilder bleiben nur im Arbeitsspeicher.
+Die Option **Originalsymbole der Menüleiste verwenden** benötigt die Berechtigung für Bildschirmaufnahme. Blende die Symbole nach dem Aktivieren einmal ein und wieder aus, damit sie erfasst werden. macOS 27 verwendet Aufnahmen von kurz vor dem Ausblenden. Unter macOS 15 und 26 werden Symbole mit eigenem Fenster aktualisiert, solange die Zeile geöffnet ist. Sobald die Menüleiste für ein Symbol vorübergehend ausgeklappt wurde, pausiert die Aktualisierung, bis du die Zeile erneut öffnest. Ist keine Aufnahme möglich, erscheint das App-Symbol. Die Bilder bleiben nur im Arbeitsspeicher.
 
 Klicke in der zweiten Zeile auf den Stift, um die Reihenfolge der Symbole zu ändern. Sie wird auf diesem Mac gespeichert und gilt nur für die zweite Zeile. **Anordnung zurücksetzen** stellt die Reihenfolge der Menüleiste wieder her.
 
@@ -467,6 +468,10 @@ Außerdem vielen Dank an:
 - @Ryderwe für Authenticator.
 - @lou1s19 für Claude-Modelle in Only Agent, den Lautstärkemixer und die Dimmung externer Monitore.
 - @oecer für die Sicherung der Einstellungen.
+- @jperla für die Unterstützung von TrustedRouter.
+- @al-global-tech für die Unterstützung von MartLLM.
+- @Lookoff-AIMLAPI und @afzalsag für die Unterstützung der AI/ML API.
+- @y-u-s-u-f für die Korrektur der Statusanzeige des Stromsparmodus auf Macs mit Hochleistungsmodus.
 
 ## Danksagungen
 

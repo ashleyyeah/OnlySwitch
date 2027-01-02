@@ -9,9 +9,11 @@ struct RemoteCustomizeView: View {
     @Bindable var dashboard: StoreOf<DashboardFeature>
     let soundMixer: StoreOf<RemoteSoundMixerFeature>
     let brightness: StoreOf<RemoteBrightnessFeature>
+    let menuBarSpacing: StoreOf<RemoteMenuBarSpacingFeature>
     let systemMonitor: StoreOf<RemoteSystemMonitorFeature>
     let codexUsage: StoreOf<RemoteCodexUsageFeature>
     let claudeUsage: StoreOf<RemoteClaudeUsageFeature>
+    let homeAssistant: StoreOf<RemoteHomeAssistantFeature>
     let isEntitled: Bool
     let showsEditingHint: Bool
     let dismissEditingHint: () -> Void
@@ -116,9 +118,11 @@ struct RemoteCustomizeView: View {
                             dashboard: dashboard,
                             soundMixer: soundMixer,
                             brightness: brightness,
+                            menuBarSpacing: menuBarSpacing,
                             systemMonitor: systemMonitor,
                             codexUsage: codexUsage,
                             claudeUsage: claudeUsage,
+                            homeAssistant: homeAssistant,
                             isEntitled: isEntitled,
                             isEditing: store.isEditing,
                             operate: { store.send(.moduleOperated($0)) },

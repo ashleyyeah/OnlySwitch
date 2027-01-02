@@ -85,6 +85,17 @@ struct OnlyControlCatalogBuilderTests {
         #expect(all.contains("mixer.app.com.spotify.client"))
     }
 
+    @Test(arguments: [true, false])
+    func menuBarSpacingIsAlwaysAvailable(isBrightnessAvailable: Bool) throws {
+        let entries = OnlyControlCatalogBuilder.build(.init(
+            controls: [], mixer: nil, isBrightnessAvailable: isBrightnessAvailable))
+        let matches = entries.filter { $0.id == "menuBarSpacing" }
+        #expect(matches.count == 1)
+        let entry = try #require(matches.first)
+        #expect(entry.kind == .menuBarSpacing)
+        #expect(entry.legacyOrderKey == nil)
+    }
+
     @Test func enabledMixerWithoutAppsStillOffersSystemVolume() {
         let ids = OnlyControlCatalogBuilder.build(.init(controls: [], mixer: .init(apps: []), isBrightnessAvailable: false)).map(\.id)
         #expect(ids.contains("mixer.system"))
@@ -129,5 +140,38 @@ struct OnlyControlCatalogBuilderTests {
         let layout = OnlyControlLayout(entries: [.init(id: "status.battery", size: .small)])
         #expect(layout.resolved(catalog: catalog(false)).isEmpty)
         #expect(layout.resolved(catalog: catalog(true)).map(\.id) == ["status.battery"])
+    }
+
+    // MARK: Home Assistant
+
+    private func catalog(homeAssistant: [OnlyControlCatalogInput.HomeAssistantItem]?) -> [OnlyControlCatalogEntry] {
+        OnlyControlCatalogBuilder.build(.init(
+            controls: [], mixer: nil, isBrightnessAvailable: false, homeAssistant: homeAssistant))
+    }
+
+    @Test func homeAssistantEntriesCarryTitleSymbolAndOffer() {
+        let entries = catalog(homeAssistant: [
+            .init(entityID: "switch.pump", title: "Pump", symbolName: "power", isOffered: true),
+            .init(entityID: "light.gone", title: "Gone", symbolName: "lightbulb", isOffered: false),
+        ]).filter { $0.kind.category == .homeAssistant }
+        #expect(entries == [
+            .init(kind: .homeAssistant(entityID: "switch.pump"), title: "Pump", symbolName: "power", iconData: nil,
+                  legacyOrderKey: nil, defaultWeight: 0, isOffered: true),
+            .init(kind: .homeAssistant(entityID: "light.gone"), title: "Gone", symbolName: "lightbulb", iconData: nil,
+                  legacyOrderKey: nil, defaultWeight: 0, isOffered: false),
+        ])
+    }
+
+    @Test(arguments: [nil, []] as [[OnlyControlCatalogInput.HomeAssistantItem]?])
+    func withoutAServerOrEntitiesThereIsNoHomeAssistantCategory(items: [OnlyControlCatalogInput.HomeAssistantItem]?) {
+        let state = OnlyControlLayoutFeature.State(storage: .loaded, catalog: catalog(homeAssistant: items))
+        #expect(state.gallery.isEmpty == false)
+        #expect(state.gallery.contains { $0.category == .homeAssistant } == false)
+    }
+
+    @Test func everyOtherModuleIsOffered() {
+        let entries = OnlyControlCatalogBuilder.build(.init(
+            controls: [tile(.darkMode, weight: 0)], mixer: .init(apps: []), isBrightnessAvailable: true, hasInternalBattery: true))
+        #expect(entries.allSatisfy { $0.isOffered })
     }
 }

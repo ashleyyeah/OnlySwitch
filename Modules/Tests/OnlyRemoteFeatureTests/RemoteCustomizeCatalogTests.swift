@@ -25,11 +25,11 @@ struct RemoteCustomizeCatalogTests {
         )
         #expect(catalog.items.map(\.id) == [
             "control.builtIn.2", "control.shortcut.Focus", "mixer.system", "mixer.app.com.apple.Music",
-            "brightness.1", "brightness.5",
+            "brightness.1", "brightness.5", "menuBarSpacing",
         ] + Self.statusAndUsageIDs)
         #expect(catalog.items.map(\.title) == [
             "Dark Mode", "Focus", "System Volume", "Music", "Built-in Retina Display", "Studio Display",
-            "CPU", "GPU", "Memory", "Disk", "Network", "Codex", "Claude",
+            "Menu Bar Spacing", "CPU", "GPU", "Memory", "Disk", "Network", "Codex", "Claude",
         ])
         #expect(catalog.items[1].isShortcut)
         #expect(catalog.items[0].isShortcut == false)
@@ -48,6 +48,7 @@ struct RemoteCustomizeCatalogTests {
             .systemSymbol("app.badge"),
             .systemSymbol("laptopcomputer"),
             .systemSymbol("display"),
+            .systemSymbol("arrow.left.and.right.square"),
             .systemSymbol("cpu"),
             .systemSymbol("rectangle.3.group"),
             .systemSymbol("memorychip"),
@@ -58,22 +59,23 @@ struct RemoteCustomizeCatalogTests {
         ])
     }
 
-    @Test func withoutSnapshotsOnlySystemVolumeIsOfferedForSliders() {
+    @Test func withoutSnapshotsOnlySystemVolumeAndSpacingAreOfferedForSliders() {
         let off = RemoteSoundMixerSnapshot(revision: 1, isEnabled: false, systemVolume: 0, output: nil, apps: mixer.apps)
         let statusAndUsage = SystemMonitorMetric.allCases.filter { $0 != .battery }.map(RemoteCustomizeModuleKind.systemStatus)
             + RemoteCustomizeAgent.allCases.map(RemoteCustomizeModuleKind.agentUsage)
-        #expect(RemoteCustomizeCatalog(descriptors: [], soundMixer: off, brightness: nil).items.map(\.kind) == [.systemVolume] + statusAndUsage)
-        #expect(RemoteCustomizeCatalog(descriptors: [], soundMixer: nil, brightness: nil).items.map(\.kind) == [.systemVolume] + statusAndUsage)
+        #expect(RemoteCustomizeCatalog(descriptors: [], soundMixer: off, brightness: nil).items.map(\.kind) == [.systemVolume, .menuBarSpacing] + statusAndUsage)
+        #expect(RemoteCustomizeCatalog(descriptors: [], soundMixer: nil, brightness: nil).items.map(\.kind) == [.systemVolume, .menuBarSpacing] + statusAndUsage)
         #expect(RemoteCustomizeCatalog.empty.items.isEmpty)
     }
 
     @Test func sectionsHidePlacedItemsFilterBySearchAndKeepCategoryOrder() {
         let catalog = RemoteCustomizeCatalog(descriptors: [Self.descriptor(.darkMode, "Dark Mode")], soundMixer: mixer, brightness: displays)
         let all = catalog.sections(excluding: ["mixer.system"], query: "")
-        #expect(all.map(\.category) == [.controls, .soundMixer, .brightness, .systemStatus, .agentUsage])
-        #expect(all.map(\.id) == [.controls, .soundMixer, .brightness, .systemStatus, .agentUsage])
-        #expect(all[3].items.map(\.id) == Array(Self.statusAndUsageIDs.prefix(5)))
-        #expect(all[4].items.map(\.id) == ["usage.codex", "usage.claude"])
+        #expect(all.map(\.category) == [.controls, .soundMixer, .brightness, .menuBarSpacing, .systemStatus, .agentUsage])
+        #expect(all.map(\.id) == [.controls, .soundMixer, .brightness, .menuBarSpacing, .systemStatus, .agentUsage])
+        #expect(all[3].items.map(\.id) == ["menuBarSpacing"])
+        #expect(all[4].items.map(\.id) == Array(Self.statusAndUsageIDs.prefix(5)))
+        #expect(all[5].items.map(\.id) == ["usage.codex", "usage.claude"])
         #expect(all[1].items.map(\.id) == ["mixer.app.com.apple.Music"])
         let searched = catalog.sections(excluding: [], query: "  music ")
         #expect(searched.map(\.category) == [.soundMixer])
@@ -83,16 +85,40 @@ struct RemoteCustomizeCatalogTests {
 
     @Test func aCategoryDisappearsOnceEverythingInItIsPlaced() {
         let catalog = RemoteCustomizeCatalog(descriptors: [Self.descriptor(.darkMode, "Dark Mode")], soundMixer: nil, brightness: nil)
-        let sections = catalog.sections(excluding: ["control.builtIn.2", "widget.clock"], query: "")
+        let sections = catalog.sections(excluding: ["control.builtIn.2", "menuBarSpacing", "widget.clock"], query: "")
         #expect(sections.map(\.category) == [.soundMixer, .systemStatus, .agentUsage])
         let allStatusPlaced = catalog.sections(excluding: Set(Self.statusAndUsageIDs.prefix(5)), query: "")
-        #expect(allStatusPlaced.map(\.category) == [.controls, .soundMixer, .agentUsage])
+        #expect(allStatusPlaced.map(\.category) == [.controls, .soundMixer, .menuBarSpacing, .agentUsage])
     }
 
     @Test func searchFindsStatusAndUsageItems() {
         let catalog = RemoteCustomizeCatalog(descriptors: [], soundMixer: nil, brightness: nil)
         #expect(catalog.sections(excluding: [], query: "cpu").map(\.category) == [.systemStatus])
         #expect(catalog.sections(excluding: [], query: "claude").first?.items.map(\.id) == ["usage.claude"])
+    }
+
+    /// Only the ones ticked on the Mac. The symbol is that of the domain, so a switched lamp changes nothing here.
+    @Test func homeAssistantDevicesComeLast() {
+        let catalog = RemoteCustomizeCatalog(
+            descriptors: [], soundMixer: nil, brightness: nil,
+            homeAssistant: [
+                .fixture("switch.coffee", name: "Coffee", control: .toggle, symbol: "power"),
+                .fixture("switch.hidden", control: .toggle, isSelected: false),
+                .fixture("light.desk_lamp", name: "Desk Lamp", state: "on", brightness: 40, symbol: "lightbulb.fill"),
+            ]
+        )
+        #expect(catalog.items.map(\.id).suffix(3) == ["usage.claude", "ha.switch.coffee", "ha.light.desk_lamp"])
+        #expect(catalog.items.map(\.title).suffix(2) == ["Coffee", "Desk Lamp"])
+        #expect(catalog.items.map(\.icon).suffix(2) == [.systemSymbol("power"), .systemSymbol("lightbulb")])
+        #expect(catalog.sections(excluding: ["ha.switch.coffee"], query: "").last?.items.map(\.id) == ["ha.light.desk_lamp"])
+        #expect(catalog.sections(excluding: [], query: "desk").map(\.category) == [.homeAssistant])
+    }
+
+    @Test func theCatalogKeepsWhyThereAreNoDevices() {
+        let key = "Home Assistant is not set up"
+        let catalog = RemoteCustomizeCatalog(descriptors: [], soundMixer: nil, brightness: nil, homeAssistantNoticeKey: key)
+        #expect(catalog.homeAssistantNoticeKey == key)
+        #expect(catalog.items.contains { $0.kind.category == .homeAssistant } == false)
     }
 
     private static func descriptor(_ id: RemoteControlID, _ title: String) -> RemoteControlDescriptor {

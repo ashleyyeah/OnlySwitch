@@ -7,9 +7,11 @@ struct RemoteCustomizeModuleView: View {
     let dashboard: StoreOf<DashboardFeature>
     let soundMixer: StoreOf<RemoteSoundMixerFeature>
     let brightness: StoreOf<RemoteBrightnessFeature>
+    let menuBarSpacing: StoreOf<RemoteMenuBarSpacingFeature>
     let systemMonitor: StoreOf<RemoteSystemMonitorFeature>
     let codexUsage: StoreOf<RemoteCodexUsageFeature>
     let claudeUsage: StoreOf<RemoteClaudeUsageFeature>
+    let homeAssistant: StoreOf<RemoteHomeAssistantFeature>
     let isEntitled: Bool
     var isEditing = false
     let operate: (RemoteCustomizeOperation) -> Void
@@ -68,6 +70,26 @@ struct RemoteCustomizeModuleView: View {
                 showsPlusBadge: isEntitled == false,
                 onChange: { operate(.brightnessChanged(displayID: displayID, level: $0 / 100)) },
                 onCommit: { operate(.brightnessCommitted(displayID: displayID)) },
+                onEdit: edit
+            )
+        case .menuBarSpacing:
+            RemoteCustomizeSliderModule(
+                presentation: .menuBarSpacing(state: menuBarSpacing.state),
+                showsPlusBadge: isEntitled == false,
+                onChange: { operate(.menuBarSpacingChanged(RemoteMenuBarSpacingFeature.spacing(forSliderValue: $0))) },
+                onCommit: { operate(.menuBarSpacingCommitted) },
+                onEdit: edit,
+                accessibilityStep: RemoteMenuBarSpacingFeature.sliderValue(for: 1)
+            )
+        case let .homeAssistant(entityID):
+            RemoteCustomizeHomeAssistantModule(
+                tile: homeAssistant.state.tile(for: entityID, fallbackTitle: module.title),
+                size: module.size,
+                // Viewing is free, and a sensor can only be viewed.
+                showsPlusBadge: isEntitled == false && homeAssistant.state.entity(entityID)?.control != .readOnly,
+                onAction: { operate(.homeAssistantAction(entityID: entityID, $0)) },
+                onBrightnessChange: { operate(.homeAssistantBrightnessChanged(entityID: entityID, percent: $0)) },
+                onBrightnessCommit: { operate(.homeAssistantBrightnessCommitted(entityID: entityID)) },
                 onEdit: edit
             )
         }

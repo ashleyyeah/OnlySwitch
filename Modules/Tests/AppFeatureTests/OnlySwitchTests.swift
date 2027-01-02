@@ -804,7 +804,7 @@ struct LocalNetworkPermissionMetadataTests {
         )
 
         #expect(
-            localNetworkPurpose == "Only Switch uses your local network to let OnlyRemote on your iPhone or iPad discover and control this Mac."
+            localNetworkPurpose == "Only Switch uses your local network to connect to OnlyRemote on your iPhone or iPad and to your Home Assistant server."
         )
         #expect(bonjourServices.contains("_onlyswitch._tcp"))
     }

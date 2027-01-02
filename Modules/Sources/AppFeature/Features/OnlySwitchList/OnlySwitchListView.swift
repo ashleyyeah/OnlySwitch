@@ -22,6 +22,7 @@ import Screenshots
 import DisplayBrightness
 import Scheduler
 import WebBrowser
+import HomeAssistant
 
 enum Focusable: Hashable {
   case none
@@ -50,7 +51,7 @@ struct OnlySwitchListView: View {
     @State private var maximumPanelHeight = NSScreen.main?.visibleFrame.height ?? CGFloat(700)
     @State private var presentedPanelHeight: CGFloat?
     @State private var aphroditeStore: StoreOf<AphroditeReducer>
-    private let screenshotSectionRevealStore = SettingsVM.shared.screenshotSectionRevealStore
+    private let sectionRevealStore = SettingsVM.shared.sectionRevealStore
     @AppStorage(UserDefaults.Key.showClaudeUsageTab) private var showClaudeUsageTab = true
     @AppStorage(UserDefaults.Key.showAntigravityUsageTab) private var showAntigravityUsageTab = true
     @AppStorage(UserDefaults.Key.showCodexUsageTab) private var showCodexUsageTab = true
@@ -60,9 +61,12 @@ struct OnlySwitchListView: View {
     @AppStorage(UserDefaults.Key.showAppUninstallerTab) private var showAppUninstallerTab = true
     @AppStorage(UserDefaults.Key.showScreenshotsTab) private var showScreenshotsTab = true
     @AppStorage(UserDefaults.Key.showBrightnessTab) private var showBrightnessTab = true
+    @AppStorage(UserDefaults.Key.showMenuBarSpacingTab) private var showMenuBarSpacingTab = true
     @AppStorage(UserDefaults.Key.displayBrightnessEnabled) private var displayBrightnessEnabled = true
     @AppStorage(UserDefaults.Key.showSchedulesTab) private var showSchedulesTab = true
     @AppStorage(UserDefaults.Key.showBrowserTab) private var showBrowserTab = true
+    @AppStorage(UserDefaults.Key.showHomeAssistantTab) private var showHomeAssistantTab = true
+    @AppStorage(UserDefaults.Key.homeAssistantServerURL) private var homeAssistantServerURL = ""
     @AppStorage(UserDefaults.Key.tabOrder) private var tabOrder = ""
 
     let columns = [
@@ -137,6 +141,9 @@ struct OnlySwitchListView: View {
                         case .appUninstaller:
                             AppUninstallerView(store: SettingsVM.shared.appUninstallerStore, managesScrolling: false, compactPresentation: true)
                                 .id(languageManager.currentLang)
+                        case .menuBarSpacing:
+                            MenuBarSpacingPanel(compact: true, managesScrolling: false)
+                                .id(languageManager.currentLang)
                         case .brightness:
                             DisplayBrightnessView(store: SettingsVM.shared.brightnessStore, compact: true, managesScrolling: false)
                                 .id(languageManager.currentLang)
@@ -160,6 +167,10 @@ struct OnlySwitchListView: View {
                             .frame(height: min(SettingsVM.shared.browserStore.viewportSize.size.height + 12, max(240, maximumPanelHeight - measuredChromeHeight)))
                             .environment(\.locale, Locale(identifier: languageManager.currentLang))
                             .id(languageManager.currentLang)
+                        case .homeAssistant:
+                            HomeAssistantPanel(compact: true)
+                                .frame(height: min(480, max(240, maximumPanelHeight - measuredChromeHeight)))
+                                .id(languageManager.currentLang)
                         case .aphrodite:
                             if #available(macOS 26.0, *) {
                                 AphroditePanelView(
@@ -212,8 +223,8 @@ struct OnlySwitchListView: View {
         .onReceive(NotificationCenter.default.publisher(for: .toggleMenubarCollapse, object: nil)) { _ in
             switchVM.refreshSingleSwitchStatus(type: .hideMenubarIcons)
         }
-        .onChange(of: screenshotSectionRevealStore.pendingHost) { _, _ in
-            consumeScreenshotSectionReveal()
+        .onChange(of: sectionRevealStore.pending) { _, _ in
+            consumeSectionReveal()
         }
         .onChange(of: sections) { _ in
             reconcileSectionSelection()
@@ -240,7 +251,7 @@ struct OnlySwitchListView: View {
             updatePresentedPanelHeight(to: adaptivePanelHeight)
         }
         .onAppear {
-            consumeScreenshotSectionReveal()
+            consumeSectionReveal()
             presentedPanelHeight = adaptivePanelHeight
             onSectionSelectionChanged(selectedSection)
             onOutsideClickRetentionChanged(retainsOutsideClicks)
@@ -253,10 +264,10 @@ struct OnlySwitchListView: View {
         )
     }
 
-    private func consumeScreenshotSectionReveal() {
-        guard screenshotSectionRevealStore.pendingHost == .popover else { return }
-        if sections.contains(.screenshots) { selectedSection = .screenshots }
-        screenshotSectionRevealStore.send(.consumed(.popover))
+    private func consumeSectionReveal() {
+        guard let request = sectionRevealStore.pending, request.host == .popover else { return }
+        if sections.contains(request.section) { selectedSection = request.section }
+        sectionRevealStore.send(.consumed(.popover))
     }
     
     private var adaptivePanelHeight: CGFloat {
@@ -315,6 +326,8 @@ struct OnlySwitchListView: View {
             brightness: showBrightnessTab && displayBrightnessEnabled,
             schedules: showSchedulesTab,
             browser: showBrowserTab,
+            menuBarSpacing: showMenuBarSpacingTab,
+            homeAssistant: showHomeAssistantTab && HomeAssistantServer.stored(homeAssistantServerURL) != nil,
             order: SectionBar.manageableOrder(from: tabOrder)
         )
     }

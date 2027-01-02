@@ -50,6 +50,12 @@ struct RemoteCustomizeFeature {
             isGalleryPresented || modules.contains { $0.kind.category == .brightness }
         }
 
+        /// Not while the gallery is open: it offers the module without data, and the stream makes the
+        /// Mac look for apps.
+        var demandsMenuBarSpacing: Bool {
+            modules.contains { $0.kind.category == .menuBarSpacing }
+        }
+
         /// Status and usage modules need live data only once placed; the gallery offers them without it.
         var demandsSystemMonitor: Bool {
             modules.contains { $0.kind.category == .systemStatus }
@@ -61,6 +67,15 @@ struct RemoteCustomizeFeature {
 
         var demandsClaudeUsage: Bool {
             modules.contains { $0.kind == .agentUsage(.claude) }
+        }
+
+        /// The entities of the placed Home Assistant modules, in display order.
+        var placedHomeAssistantIDs: [String] {
+            var seen = Set<String>()
+            return modules.compactMap { module in
+                guard case let .homeAssistant(entityID) = module.kind, seen.insert(entityID).inserted else { return nil }
+                return entityID
+            }
         }
 
         var gallerySections: [RemoteCustomizeGallerySection] {

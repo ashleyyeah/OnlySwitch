@@ -24,6 +24,7 @@ import Screenshots
 import DisplayBrightness
 import Scheduler
 import WebBrowser
+import HomeAssistant
 import Utilities
 
 struct OnlyControlView: View {
@@ -33,7 +34,7 @@ struct OnlyControlView: View {
     @ObservedObject private var soundMixerVM = SoundMixerVM.shared
     @ObservedObject private var languageManager = LanguageManager.sharedManager
     @State private var aphroditeStore: StoreOf<AphroditeReducer>
-    private let screenshotSectionRevealStore = SettingsVM.shared.screenshotSectionRevealStore
+    private let sectionRevealStore = SettingsVM.shared.sectionRevealStore
     @State private var sectionViewportHeight: CGFloat?
     @AppStorage(UserDefaults.Key.showClaudeUsageTab) private var showClaudeUsageTab = true
     @AppStorage(UserDefaults.Key.showAntigravityUsageTab) private var showAntigravityUsageTab = true
@@ -44,9 +45,12 @@ struct OnlyControlView: View {
     @AppStorage(UserDefaults.Key.showAppUninstallerTab) private var showAppUninstallerTab = true
     @AppStorage(UserDefaults.Key.showScreenshotsTab) private var showScreenshotsTab = true
     @AppStorage(UserDefaults.Key.showBrightnessTab) private var showBrightnessTab = true
+    @AppStorage(UserDefaults.Key.showMenuBarSpacingTab) private var showMenuBarSpacingTab = true
     @AppStorage(UserDefaults.Key.displayBrightnessEnabled) private var displayBrightnessEnabled = true
     @AppStorage(UserDefaults.Key.showSchedulesTab) private var showSchedulesTab = true
     @AppStorage(UserDefaults.Key.showBrowserTab) private var showBrowserTab = true
+    @AppStorage(UserDefaults.Key.showHomeAssistantTab) private var showHomeAssistantTab = true
+    @AppStorage(UserDefaults.Key.homeAssistantServerURL) private var homeAssistantServerURL = ""
     @AppStorage(UserDefaults.Key.tabOrder) private var tabOrder = ""
 
     init(store: StoreOf<OnlyControlReducer>) {
@@ -112,9 +116,9 @@ struct OnlyControlView: View {
             .onChange(of: sections) { availableSections in
                 store.send(.availableSectionsChanged(availableSections))
             }
-            .onAppear(perform: consumeScreenshotSectionReveal)
-            .onChange(of: screenshotSectionRevealStore.pendingHost) { _, _ in
-                consumeScreenshotSectionReveal()
+            .onAppear(perform: consumeSectionReveal)
+            .onChange(of: sectionRevealStore.pending) { _, _ in
+                consumeSectionReveal()
             }
             .onPreferenceChange(OnlyControlSectionViewportHeightKey.self) { height in
                 sectionViewportHeight = height.isFinite && height > 0 ? height : nil
@@ -122,10 +126,10 @@ struct OnlyControlView: View {
         }
     }
 
-    private func consumeScreenshotSectionReveal() {
-        guard screenshotSectionRevealStore.pendingHost == .onlyControl else { return }
-        if sections.contains(.screenshots) { store.send(.selectedSectionChanged(.screenshots)) }
-        screenshotSectionRevealStore.send(.consumed(.onlyControl))
+    private func consumeSectionReveal() {
+        guard let request = sectionRevealStore.pending, request.host == .onlyControl else { return }
+        if sections.contains(request.section) { store.send(.selectedSectionChanged(request.section)) }
+        sectionRevealStore.send(.consumed(.onlyControl))
     }
 
     @ViewBuilder
@@ -151,6 +155,9 @@ struct OnlyControlView: View {
             case .appUninstaller:
                 AppUninstallerView(store: SettingsVM.shared.appUninstallerStore, managesScrolling: false)
                     .id(languageManager.currentLang)
+            case .menuBarSpacing:
+                MenuBarSpacingPanel(managesScrolling: false)
+                    .id(languageManager.currentLang)
             case .brightness:
                 DisplayBrightnessView(store: SettingsVM.shared.brightnessStore, managesScrolling: false)
                     .id(languageManager.currentLang)
@@ -174,6 +181,10 @@ struct OnlyControlView: View {
                 .frame(height: max(320, sectionViewportHeight ?? 480))
                 .environment(\.locale, Locale(identifier: languageManager.currentLang))
                 .id(languageManager.currentLang)
+            case .homeAssistant:
+                HomeAssistantPanel()
+                    .frame(height: max(320, sectionViewportHeight ?? 480))
+                    .id(languageManager.currentLang)
             case .aphrodite:
                 aphroditePage
         }
@@ -286,6 +297,8 @@ struct OnlyControlView: View {
             brightness: showBrightnessTab && displayBrightnessEnabled,
             schedules: showSchedulesTab,
             browser: showBrowserTab,
+            menuBarSpacing: showMenuBarSpacingTab,
+            homeAssistant: showHomeAssistantTab && HomeAssistantServer.stored(homeAssistantServerURL) != nil,
             order: SectionBar.manageableOrder(from: tabOrder)
         )
     }

@@ -19,6 +19,8 @@ enum SectionBar {
         case brightness
         case schedules
         case browser
+        case menuBarSpacing
+        case homeAssistant
 
         /// Screenshots & Record keeps the host open unless the user opted into auto-close (issue #238).
         func allowsOutsideClickDismissal(screenshotsAutoClose: Bool) -> Bool {
@@ -47,6 +49,8 @@ enum SectionBar {
             case .brightness: "Brightness"
             case .schedules: "Schedules"
             case .browser: "Browser"
+            case .menuBarSpacing: "Menu Bar Spacing"
+            case .homeAssistant: "Home Assistant"
             }
         }
 
@@ -66,6 +70,8 @@ enum SectionBar {
             case .brightness: "sun.max.fill"
             case .schedules: "calendar.badge.clock"
             case .browser: "safari"
+            case .menuBarSpacing: "arrow.left.and.right.square"
+            case .homeAssistant: "house"
             }
         }
 
@@ -75,7 +81,7 @@ enum SectionBar {
             case .codexUsage: "openai_logo"
             case .claudeUsage: "claude_logo"
             case .antigravityUsage: "antigravity_logo"
-            case .controls, .authenticator, .soundMixer, .systemMonitor, .aphrodite, .xcodeCleaner, .appUninstaller, .screenshots, .brightness, .schedules, .browser: nil
+            case .controls, .authenticator, .soundMixer, .systemMonitor, .aphrodite, .xcodeCleaner, .appUninstaller, .screenshots, .brightness, .schedules, .browser, .menuBarSpacing, .homeAssistant: nil
             }
         }
     }
@@ -94,6 +100,8 @@ enum SectionBar {
         brightness: Bool = false,
         schedules: Bool = false,
         browser: Bool = false,
+        menuBarSpacing: Bool = false,
+        homeAssistant: Bool = false,
         order: [Section] = Section.manageable
     ) -> [Section] {
         let isVisible: [Section: Bool] = [
@@ -101,6 +109,7 @@ enum SectionBar {
             .codexUsage: codexUsage, .claudeUsage: claudeUsage, .antigravityUsage: antigravityUsage, .aphrodite: aphrodite,
             .xcodeCleaner: xcodeCleaner, .appUninstaller: appUninstaller, .screenshots: screenshots,
             .brightness: brightness, .schedules: schedules, .browser: browser,
+            .menuBarSpacing: menuBarSpacing, .homeAssistant: homeAssistant,
         ]
         return [.controls] + order.filter { isVisible[$0] == true }
     }
@@ -171,6 +180,11 @@ enum SystemMonitorTemperaturePresentation {
         case .unavailable:
             "Temperature unavailable".localized()
         }
+    }
+
+    /// The form that fits a tile header; `description` is what gets spoken.
+    static func short(_ celsius: Double) -> String {
+        String(format: "%.0f°C", celsius)
     }
 }
 

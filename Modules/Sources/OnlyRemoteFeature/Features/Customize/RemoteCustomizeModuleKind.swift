@@ -3,7 +3,7 @@ import RemoteCore
 
 /// The tab a Customize module comes from; it owns the module's live state and behavior.
 enum RemoteCustomizeModuleCategory: CaseIterable, Hashable, Sendable {
-    case controls, soundMixer, brightness, systemStatus, agentUsage
+    case controls, soundMixer, brightness, menuBarSpacing, systemStatus, agentUsage, homeAssistant
 
     /// The Plus feature needed to operate modules of this category; `nil` for free controls.
     var plusFeature: RemotePlusFeature? {
@@ -11,6 +11,8 @@ enum RemoteCustomizeModuleCategory: CaseIterable, Hashable, Sendable {
         case .controls, .systemStatus, .agentUsage: nil
         case .soundMixer: .soundMixer
         case .brightness: .brightness
+        case .menuBarSpacing: .menuBarSpacing
+        case .homeAssistant: .homeAssistant
         }
     }
 }
@@ -21,8 +23,11 @@ enum RemoteCustomizeModuleKind: Hashable, Sendable {
     case systemVolume
     case appVolume(appID: String)
     case brightness(displayID: UInt32)
+    case menuBarSpacing
     case systemStatus(SystemMonitorMetric)
     case agentUsage(RemoteCustomizeAgent)
+    /// The Home Assistant entity id, for example `light.desk_lamp`.
+    case homeAssistant(entityID: String)
 
     init?(persistentID: String) {
         if let rest = persistentID.droppingPrefix("control.") {
@@ -37,13 +42,23 @@ enum RemoteCustomizeModuleKind: Hashable, Sendable {
             self = .appVolume(appID: appID)
         } else if let raw = persistentID.droppingPrefix("brightness."), let displayID = UInt32(raw) {
             self = .brightness(displayID: displayID)
+        } else if persistentID == "menuBarSpacing" {
+            self = .menuBarSpacing
         } else if let raw = persistentID.droppingPrefix("status."), let metric = SystemMonitorMetric(rawValue: raw) {
             self = .systemStatus(metric)
         } else if let raw = persistentID.droppingPrefix("usage."), let agent = RemoteCustomizeAgent(rawValue: raw) {
             self = .agentUsage(agent)
+        } else if let entityID = persistentID.droppingPrefix("ha."), Self.isEntityID(entityID) {
+            self = .homeAssistant(entityID: entityID)
         } else {
             return nil
         }
+    }
+
+    /// A domain and an object id around the first dot.
+    private static func isEntityID(_ text: String) -> Bool {
+        let parts = text.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+        return parts.count == 2 && parts.allSatisfy { $0.isEmpty == false }
     }
 
     var persistentID: String {
@@ -52,8 +67,10 @@ enum RemoteCustomizeModuleKind: Hashable, Sendable {
         case .systemVolume: "mixer.system"
         case let .appVolume(appID): "mixer.app.\(appID)"
         case let .brightness(displayID): "brightness.\(displayID)"
+        case .menuBarSpacing: "menuBarSpacing"
         case let .systemStatus(metric): "status.\(metric.rawValue)"
         case let .agentUsage(agent): "usage.\(agent.rawValue)"
+        case let .homeAssistant(entityID): "ha.\(entityID)"
         }
     }
 
@@ -62,8 +79,10 @@ enum RemoteCustomizeModuleKind: Hashable, Sendable {
         case .control: .controls
         case .systemVolume, .appVolume: .soundMixer
         case .brightness: .brightness
+        case .menuBarSpacing: .menuBarSpacing
         case .systemStatus: .systemStatus
         case .agentUsage: .agentUsage
+        case .homeAssistant: .homeAssistant
         }
     }
 
@@ -75,7 +94,10 @@ enum RemoteCustomizeModuleKind: Hashable, Sendable {
         case let .control(id) where id.isMediaPlayer: [.wide, .small]
         case .control, .systemStatus: [.small, .wide]
         case .agentUsage: [.wide, .small]
-        case .systemVolume, .appVolume, .brightness: [.wide, .banner]
+        // By the domain: whether a light can be dimmed is not known while the Mac is offline.
+        case let .homeAssistant(entityID) where entityID.hasPrefix("light."): [.wide, .small, .banner]
+        case .homeAssistant: [.small, .wide]
+        case .systemVolume, .appVolume, .brightness, .menuBarSpacing: [.wide, .banner]
         }
     }
 

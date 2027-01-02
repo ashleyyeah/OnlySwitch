@@ -14,6 +14,8 @@ public extension UserDefaults {
         public static let appearanceColumnCount = "appearanceColumnCountKey"
         public static let showAds = "showAdsKey"
         public static let hideTopNotch = "hideTopNotchKey"
+        /// Per-Mac state: Hide Notch turned the menu bar background off; deliberately not exported.
+        public static let hideTopNotchRestoresMenuBarBackground = "hideTopNotchRestoresMenuBarBackgroundKey"
         public static let showDesktopPet = "showDesktopPetKey"
         public static let desktopPetClickAction = "desktopPetClickActionKey"
         public static let desktopPetHungerEnabled = "desktopPetHungerEnabledKey"
@@ -115,6 +117,13 @@ public extension UserDefaults {
         /// Bookmarks and the selected bookmark as JSON (`BrowserStoredState`).
         public static let browserState = "browserStateKey"
         public static let showBrowserTab = "showBrowserTabKey"
+        // Home Assistant
+        /// The origin of the server. Its access token is in the Keychain and never in a preference.
+        public static let homeAssistantServerURL = "homeAssistantServerURLKey"
+        public static let homeAssistantShowsHidden = "homeAssistantShowsHiddenKey"
+        /// The ids of the entities in the tab, as a sorted array of strings.
+        public static let homeAssistantSelectedEntities = "homeAssistantSelectedEntitiesKey"
+        public static let showHomeAssistantTab = "showHomeAssistantTabKey"
         // Tabs
         /// Comma-separated `SectionBar.Section` ids for the optional popover/Only Control tabs.
         public static let tabOrder = "tabOrderKey"
@@ -134,6 +143,7 @@ public extension UserDefaults {
         /// Allows DDC I/O with external displays (issue #232); default off.
         public static let externalDisplayDDCEnabled = "externalDisplayDDCEnabledKey"
         public static let showBrightnessTab = "showBrightnessTabKey"
+        public static let showMenuBarSpacingTab = "showMenuBarSpacingTabKey"
         public static let smoothBrightnessTransitions = "smoothBrightnessTransitionsKey"
         public static let combinedBrightnessDimming = "combinedBrightnessDimmingKey"
         public static let controlWithBrightnessKeys = "controlWithBrightnessKeysKey"
@@ -213,12 +223,13 @@ public extension UserDefaults {
             backNoisesTrack, automaticallyStopPlayNoiseTime,
             autoStopKeepAwakeMode, autoStopKeepAwakeTime, autoStopKeepAwakeStartDate, autoStopKeepAwakeEndDate, autoStopKeepAwakeOnSleep, KeepAwakeKey,
             autoDimScreenTime, dimScreenPercent, syncExternalBrightness,
-            displayBrightnessEnabled, externalDisplayDDCEnabled, showBrightnessTab, smoothBrightnessTransitions, combinedBrightnessDimming, allowZeroSoftwareBrightness, controlWithBrightnessKeys,
+            displayBrightnessEnabled, externalDisplayDDCEnabled, showBrightnessTab, showMenuBarSpacingTab, smoothBrightnessTransitions, combinedBrightnessDimming, allowZeroSoftwareBrightness, controlWithBrightnessKeys,
             nightShiftStrength, nightShiftStartDate, nightShiftEndDate, isNightShiftScheduleOn,
             sticker,
             showCodexUsageTab, showClaudeUsageTab, showAntigravityUsageTab, showAphroditeTab, currentAIModel, ollamaUrl, openAIHost,
             keyLightBrightness,
             authenticatorEnabled,
+            homeAssistantServerURL, homeAssistantShowsHidden, homeAssistantSelectedEntities, showHomeAssistantTab,
             ScreenSaverInterval, checkUpdateOnLaunch, hideMenuAfterRunning, canPlayEffectSound,
         ]
 

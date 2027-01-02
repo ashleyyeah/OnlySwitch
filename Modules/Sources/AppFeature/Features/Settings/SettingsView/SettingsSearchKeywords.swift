@@ -58,6 +58,8 @@ extension SettingsItem {
                 "Browser Page Size", "Browser Bookmarks", "Browser Add Bookmark", "Browser Website Data",
                 "Browser Clear Website Data",
             ]
+        case .HomeAssistant:
+            ["Home Assistant Address", "Access Token", "Show hidden and diagnostic entities", "Remove Server"]
         case .ModelProviders:
             [
                 "Ollama", "Open AI", "Codex", "Gemini", "Claude", "API Key:", "API Host:", "Models:",
@@ -105,7 +107,7 @@ extension SettingsItem {
         case .HideMenubarIcons:
             [
                 "Show hidden icons in a second row", "Use original menu bar icons",
-                "Automatically hide icons after:",
+                "Automatically hide icons after:", "Menu Bar Spacing",
             ]
         case .BackNoises:
             ["Volume", "Stop After:"]
