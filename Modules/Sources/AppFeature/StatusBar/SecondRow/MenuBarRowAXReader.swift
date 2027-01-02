@@ -104,6 +104,27 @@ actor MenuBarRowAXReader {
         return false
     }
 
+    /// False when the bar is hidden, moving, empty or too slow to read, so missing controls prove nothing.
+    /// Lost permission or a missing agent returns true, so missing controls still release the icons.
+    func menuBarShowsItems(bounds: CGRect) -> Bool {
+        deadline = .now + .milliseconds(350)
+        guard AXIsProcessTrusted(),
+              let agent = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.MenuBarAgent").first
+        else { return true }
+        let own = ProcessInfo.processInfo.processIdentifier
+        let windows: [AXUIElement] = read(AXUIElementCreateApplication(agent.processIdentifier), kAXWindowsAttribute) ?? []
+        guard let window = windows.first(where: { frame($0)?.intersects(bounds) == true }) else { return false }
+        let groups: [AXUIElement] = read(window, kAXChildrenAttribute) ?? []
+        let others = groups.filter { group in
+            let children: [AXUIElement] = read(group, kAXChildrenAttribute) ?? []
+            return !([group] + children).contains { element in
+                var owner: pid_t = 0
+                return AXUIElementGetPid(element, &owner) == .success && owner == own
+            }
+        }
+        return MenuBarRowAX.showsItems(window: frame(window), items: others.compactMap { frame($0) }, bounds: bounds)
+    }
+
     func hiddenByAssertion(_ items: [MenuBarRowItem], display: UInt32) -> [MenuBarRowItem] {
         deadline = .now + .milliseconds(750)
         guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.MenuBarAgent")

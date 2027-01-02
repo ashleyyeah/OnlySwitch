@@ -53,6 +53,14 @@ extension StatusBarController {
                 tolerance: tolerance
             )
         }
+        menuBarIconHidingCoordinator.menuBarShowsItems = { [weak self] in
+            guard let self, let bounds = self.displayBounds(of: self.mainItem) else { return true }
+            let showsItems = await visibilityReader.menuBarShowsItems(bounds: bounds)
+            if !showsItems {
+                Logger.statusBar.debug("Keeping icons hidden because the whole menu bar is hidden or moving")
+            }
+            return showsItems
+        }
         menuBarIconHidingCoordinator.onControlLoss = { [weak self] in
             guard let self else { return }
             self.secondRow?.cancel()
@@ -74,7 +82,7 @@ extension StatusBarController {
                         && resolver.bothControlsVisible(requireMarker: false)
                     : self.isMarkItemValidPosition && resolver.bothControlsVisible()
                 guard controlsVisible else {
-                    Logger.statusBar.warning("Reverting menu bar collapse because OnlySwitch controls are missing")
+                    Logger.statusBar.warning("OnlySwitch controls are missing after collapsing the menu bar")
                     return false
                 }
             }

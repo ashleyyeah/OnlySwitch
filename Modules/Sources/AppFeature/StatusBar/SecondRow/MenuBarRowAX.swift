@@ -69,6 +69,13 @@ struct MenuBarRowAX: Sendable {
         }.sorted { $0.1 < $1.1 }.map { $0.0 }
     }
 
+    /// Whether the menu bar is in place and shows at least one of `items`, which exclude OnlySwitch's own.
+    /// The bar retracts in full-screen Spaces, and its window slides sideways while switching Spaces.
+    static func showsItems(window: CGRect?, items: [CGRect], bounds: CGRect) -> Bool {
+        guard let window, abs(window.minX - bounds.minX) < 1, abs(window.minY - bounds.minY) < 1 else { return false }
+        return items.contains { bounds.contains(CGPoint(x: $0.midX, y: $0.midY)) }
+    }
+
     static func matches(_ item: MenuBarRowItem, bundle: String?, launched: Date?) -> Bool {
         item.launched != nil && item.launched == launched && item.bundle == bundle
     }

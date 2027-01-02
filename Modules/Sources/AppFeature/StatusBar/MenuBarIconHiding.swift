@@ -81,6 +81,9 @@ final class MenuBarIconHidingCoordinator {
     private let gate = MenuBarTransitionGate()
     var controlsVisible: (() async -> Bool)?
     var controlsPresent: (() async -> Bool)?
+    /// Whether the menu bar shows anything to compare with. A full-screen Space slides the whole bar away,
+    /// which makes missing controls meaningless.
+    var menuBarShowsItems: (() async -> Bool)?
     var onControlLoss: (() -> Void)?
     private var monitor: Task<Void, Never>?
     private var monitorID: UUID?
@@ -161,7 +164,10 @@ final class MenuBarIconHidingCoordinator {
         // A queued sample must never affect a replacement assertion.
         if !Task.isCancelled, id == monitorID, appliedCollapse == true,
            backend == .nativeVisibilityAssertion, let controlsPresent {
-            let isPresent = await controlsPresent()
+            var isPresent = await controlsPresent()
+            if !isPresent, let menuBarShowsItems {
+                isPresent = await !menuBarShowsItems()
+            }
             // Monitoring may have been suspended or replaced while reading, which makes the sample meaningless.
             if id == monitorID {
                 if isPresent {
@@ -237,7 +243,11 @@ final class MenuBarIconHidingCoordinator {
         // The native API may report success even when it also hid our own controls.
         // Keep the gate until rollback completes so a later command cannot race it.
         if backend == .nativeVisibilityAssertion, let controlsVisible {
-            let verified = await controlsVisible()
+            var verified = await controlsVisible()
+            // Monitoring checks the controls again once the menu bar is back.
+            if !verified, let menuBarShowsItems {
+                verified = await !menuBarShowsItems()
+            }
             guard verified, valid() else {
                 await applier.applyExpansion()
                 appliedCollapse = false
