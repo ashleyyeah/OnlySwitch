@@ -96,6 +96,7 @@ final class OnlyControlWindow: NSPanel, NSWindowDelegate {
             stopOutsideClickMonitoring()
         }
         onlyControlStore.send(.showControl)
+        AntigravityUsagePrefetcher.live.prefetchIfVisible()
     }
 
     func hide(completion: (() -> Void)? = nil) {

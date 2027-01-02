@@ -93,6 +93,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         // Before the status bar, whose first collapse may already capture icons.
         MenuBarIconSettingsClient.liveValue.finishRelaunch()
         statusBar = StatusBarController(popover)
+        AntigravityUsagePrefetcher.live.prefetchIfVisible()
         // Collect screenshots (and reveal/fly new captures) before any list host has appeared.
         SettingsVM.shared.screenshotsStore.send(.task)
         SettingsVM.shared.schedulesStore.send(.task)

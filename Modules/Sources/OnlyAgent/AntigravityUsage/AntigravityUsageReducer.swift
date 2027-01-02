@@ -13,6 +13,7 @@ public struct AntigravityUsageReducer {
     }
     public enum Action: Equatable {
         case task, refreshTapped, cancel, dismissFailure
+        case cachedResponse(AntigravityUsageSnapshot)
         case usageResponse(Result<AntigravityUsageSnapshot, AntigravityUsageError>)
     }
     @Dependency(\.antigravityUsageClient) private var client
@@ -23,9 +24,13 @@ public struct AntigravityUsageReducer {
             switch action {
             case .task:
                 guard !state.isRefreshing else { return .none }
-                return refresh(&state, forceRefresh: false)
+                return refresh(&state, forceRefresh: false, showsCache: state.snapshot == nil)
             case .refreshTapped:
                 return refresh(&state, forceRefresh: true)
+            case let .cachedResponse(snapshot):
+                if let shown = state.snapshot, shown.fetchedAt >= snapshot.fetchedAt { return .none }
+                state.snapshot = snapshot
+                return .none
             case let .usageResponse(.success(snapshot)):
                 state.snapshot = snapshot; state.isRefreshing = false; state.isStale = false; state.failure = nil
                 return .none
@@ -42,10 +47,13 @@ public struct AntigravityUsageReducer {
         }
     }
 
-    private func refresh(_ state: inout State, forceRefresh: Bool) -> Effect<Action> {
+    private func refresh(_ state: inout State, forceRefresh: Bool, showsCache: Bool = false) -> Effect<Action> {
         state.isRefreshing = true
         state.failure = nil
         return .run { [client] send in
+            if showsCache, let cached = await client.cached() {
+                await send(.cachedResponse(cached))
+            }
             do {
                 let snapshot = try await client.fetch(forceRefresh)
                 try Task.checkCancellation()

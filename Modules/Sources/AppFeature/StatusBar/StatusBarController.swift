@@ -362,6 +362,9 @@ class StatusBarController {
             popover.contentViewController?.view.window?.makeKey()
         }
 
+        if configuresSystemIntegrations {
+            AntigravityUsagePrefetcher.live.prefetchIfVisible()
+        }
         NotificationCenter.default.post(name: .showPopover, object: nil)
         eventMonitor?.start()
     }

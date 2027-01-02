@@ -1,38 +1,103 @@
 import Foundation
 
 actor AntigravityUsageService {
-    static let shared = AntigravityUsageService()
+    static let shared = AntigravityUsageService(store: .userDefaults(.standard))
 
     private static let timeoutNanoseconds: UInt64 = 15_000_000_000
     static let defaultCacheTTL: TimeInterval = 5 * 60
+    static let defaultFailureBackoff: TimeInterval = 5 * 60
     private static let authKeywords = ["login", "not signed in", "unauthenticated", "auth", "credential"]
 
     private let runner: @Sendable () async throws -> Data
     private let now: @Sendable () -> Date
     private let cacheTTL: TimeInterval
+    private let failureBackoff: TimeInterval
+    private let store: AntigravityUsageStore
     private var cachedSnapshot: AntigravityUsageSnapshot?
+    private var didLoadStore = false
+    private var lastFailureAt: Date?
+    private var inFlight: Task<AntigravityUsageSnapshot, any Error>?
 
     init(
         runner: (@Sendable () async throws -> Data)? = nil,
         now: (@Sendable () -> Date)? = nil,
-        cacheTTL: TimeInterval = defaultCacheTTL
+        cacheTTL: TimeInterval = defaultCacheTTL,
+        failureBackoff: TimeInterval = defaultFailureBackoff,
+        store: AntigravityUsageStore = .none
     ) {
         self.runner = runner ?? { try await Self.runCLI() }
         self.now = now ?? { Date() }
         self.cacheTTL = cacheTTL
+        self.failureBackoff = failureBackoff
+        self.store = store
     }
 
     func fetch(forceRefresh: Bool = false) async throws -> AntigravityUsageSnapshot {
-        let currentTime = now()
-        if !forceRefresh,
-           let cached = cachedSnapshot,
-           currentTime.timeIntervalSince(cached.fetchedAt) < cacheTTL {
-            return cached
+        if !forceRefresh, let fresh = freshSnapshot() { return fresh }
+        return try await sharedRun().value
+    }
+
+    /// The last known snapshot, however old. Never runs the CLI.
+    func cached() -> AntigravityUsageSnapshot? {
+        if !didLoadStore {
+            didLoadStore = true
+            cachedSnapshot = store.load()
         }
-        let data = try await runner()
-        let snapshot = try AntigravityUsageResponse.decode(data, fetchedAt: now())
-        cachedSnapshot = snapshot
+        return cachedSnapshot
+    }
+
+    /// Refreshes an out-of-date cache. Unlike `fetch`, it waits out the backoff after a failure.
+    func prefetch() async {
+        guard freshSnapshot() == nil else { return }
+        if inFlight == nil, let lastFailureAt, isRecent(lastFailureAt, within: failureBackoff) { return }
+        // The run records its own outcome; a background refresh has nobody to report an error to.
+        _ = try? await sharedRun().value
+    }
+
+    private func freshSnapshot() -> AntigravityUsageSnapshot? {
+        guard let snapshot = cached(), isRecent(snapshot.fetchedAt, within: cacheTTL) else { return nil }
         return snapshot
+    }
+
+    /// A date in the future means the clock was moved back, so its age is unknown.
+    private func isRecent(_ date: Date, within interval: TimeInterval) -> Bool {
+        let age = now().timeIntervalSince(date)
+        return age >= 0 && age < interval
+    }
+
+    /// Joins the run in progress or starts one. It is unstructured, so a cancelled caller does not end it.
+    /// Must stay synchronous: the run is registered before any caller can suspend.
+    private func sharedRun() -> Task<AntigravityUsageSnapshot, any Error> {
+        if let inFlight { return inFlight }
+        let task = Task { try await self.performRun() }
+        inFlight = task
+        return task
+    }
+
+    private func performRun() async throws -> AntigravityUsageSnapshot {
+        // Cleared here, not by a caller: every caller may be gone when the run ends.
+        defer { inFlight = nil }
+        do {
+            let data = try await runner()
+            let snapshot = try AntigravityUsageResponse.decode(data, fetchedAt: now())
+            replaceSnapshot(with: snapshot)
+            lastFailureAt = nil
+            return snapshot
+        } catch {
+            lastFailureAt = now()
+            switch error as? AntigravityUsageError {
+            case .signedOut, .cliNotFound:
+                replaceSnapshot(with: nil)
+            default: break
+            }
+            throw error
+        }
+    }
+
+    private func replaceSnapshot(with snapshot: AntigravityUsageSnapshot?) {
+        didLoadStore = true
+        cachedSnapshot = snapshot
+        store.save(snapshot)
     }
 
     // MARK: Locating the CLI
@@ -127,7 +192,13 @@ actor AntigravityUsageService {
                 }
             }
         } onCancel: {
-            if process.isRunning { process.terminate() }
+            // Callers share this run, so a CLI that ignores the request must not hold it open.
+            guard process.isRunning else { return }
+            process.terminate()
+            Task.detached {
+                try? await Task.sleep(for: .seconds(1))
+                if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+            }
         }
 
         // Give the readability handlers a moment to deliver trailing chunks.

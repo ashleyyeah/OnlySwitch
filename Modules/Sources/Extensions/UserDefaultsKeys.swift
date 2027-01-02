@@ -157,6 +157,8 @@ public extension UserDefaults {
         public static let didInstallClaudeUsageSwitch = "didInstallClaudeUsageSwitchKey"
         public static let showAntigravityUsageTab = "showAntigravityUsageTabKey"
         public static let didInstallAntigravityUsageSwitch = "didInstallAntigravityUsageSwitchKey"
+        /// Last fetched Antigravity usage. A cache, so it is not part of a settings backup.
+        public static let antigravityUsageSnapshot = "antigravityUsageSnapshotKey"
         public static let showCodexUsageTab = "showCodexUsageTabKey"
         public static let didInstallCodexUsageSwitch = "didInstallCodexUsageSwitchKey"
         public static let showAphroditeTab = "showAphroditeTabKey"

@@ -83,6 +83,7 @@ class SettingsWindow: NSWindow, NSWindowDelegate {
     }
 
     func show() {
+        AntigravityUsagePrefetcher.live.prefetchIfVisible()
         NSApp.setActivationPolicy(.regular)
         NSApplication.shared.activate(ignoringOtherApps: true)
         if isInitialized {

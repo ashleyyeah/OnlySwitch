@@ -1,10 +1,18 @@
 import Foundation
 
-public struct AntigravityQuotaWindow: Equatable, Sendable {
+public struct AntigravityQuotaWindow: Codable, Equatable, Sendable {
     public let remainingPercent: Int
     public let resetAt: Date?
     public init(remainingPercent: Int, resetAt: Date?) {
         self.remainingPercent = min(max(remainingPercent, 0), 100); self.resetAt = resetAt
+    }
+    /// Goes through the memberwise initializer so a stored value is clamped like a fetched one.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            remainingPercent: try container.decode(Int.self, forKey: .remainingPercent),
+            resetAt: try container.decodeIfPresent(Date.self, forKey: .resetAt)
+        )
     }
     public static func remainingPercent(fromRemainingFraction value: Double) -> Int? {
         guard value.isFinite else { return nil }
@@ -12,7 +20,7 @@ public struct AntigravityQuotaWindow: Equatable, Sendable {
     }
 }
 
-public struct AntigravityUsageBucket: Equatable, Sendable, Identifiable {
+public struct AntigravityUsageBucket: Codable, Equatable, Sendable, Identifiable {
     public let id: String
     public let name: String
     public let description: String?
@@ -23,7 +31,7 @@ public struct AntigravityUsageBucket: Equatable, Sendable, Identifiable {
     }
 }
 
-public struct AntigravityUsageGroup: Equatable, Sendable, Identifiable {
+public struct AntigravityUsageGroup: Codable, Equatable, Sendable, Identifiable {
     public let id: String
     public let name: String
     public let description: String?
@@ -33,7 +41,7 @@ public struct AntigravityUsageGroup: Equatable, Sendable, Identifiable {
     }
 }
 
-public struct AntigravityUsageSnapshot: Equatable, Sendable {
+public struct AntigravityUsageSnapshot: Codable, Equatable, Sendable {
     public let description: String?
     public let groups: [AntigravityUsageGroup]
     public let session: AntigravityQuotaWindow?
