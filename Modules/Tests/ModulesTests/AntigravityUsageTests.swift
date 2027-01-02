@@ -135,6 +135,35 @@ struct AntigravityUsageServiceTests {
         let service = AntigravityUsageService(runner: { Data("garbage".utf8) })
         await #expect(throws: AntigravityUsageError.invalidResponse) { try await service.fetch() }
     }
+
+    @Test func cachesSnapshotForFiveMinutesAndRespectsForceRefresh() async throws {
+        let calls = LockIsolated(0)
+        let currentDate = LockIsolated(Date(timeIntervalSince1970: 1_700_000_000))
+        let service = AntigravityUsageService(
+            runner: {
+                calls.withValue { $0 += 1 }
+                return Data(AntigravityUsageResponseTests.fullPayload.utf8)
+            },
+            now: { currentDate.value }
+        )
+
+        _ = try await service.fetch()
+        #expect(calls.value == 1)
+
+        // Within 5 minutes, returns cached result without re-running CLI.
+        currentDate.withValue { $0.addTimeInterval(4 * 60) }
+        _ = try await service.fetch()
+        #expect(calls.value == 1)
+
+        // Explicit forceRefresh bypasses cache.
+        _ = try await service.fetch(forceRefresh: true)
+        #expect(calls.value == 2)
+
+        // After 5 minutes, cache expires and fetches again.
+        currentDate.withValue { $0.addTimeInterval(5 * 60 + 1) }
+        _ = try await service.fetch()
+        #expect(calls.value == 3)
+    }
 }
 
 @MainActor
@@ -156,7 +185,10 @@ struct AntigravityUsageReducerTests {
         let store = TestStore(initialState: AntigravityUsageReducer.State()) {
             AntigravityUsageReducer()
         } withDependencies: {
-            $0.antigravityUsageClient.fetch = { Self.snapshot() }
+            $0.antigravityUsageClient.fetch = { forceRefresh in
+                #expect(!forceRefresh)
+                return Self.snapshot()
+            }
         }
         await store.send(.task) { $0.isRefreshing = true }
         await store.receive(\.usageResponse) {
@@ -170,7 +202,10 @@ struct AntigravityUsageReducerTests {
         let store = TestStore(initialState: AntigravityUsageReducer.State(snapshot: existing)) {
             AntigravityUsageReducer()
         } withDependencies: {
-            $0.antigravityUsageClient.fetch = { throw AntigravityUsageError.signedOut }
+            $0.antigravityUsageClient.fetch = { forceRefresh in
+                #expect(forceRefresh)
+                throw AntigravityUsageError.signedOut
+            }
         }
         await store.send(.refreshTapped) {
             $0.isRefreshing = true
@@ -188,7 +223,7 @@ struct AntigravityUsageReducerTests {
         let store = TestStore(initialState: AntigravityUsageReducer.State()) {
             AntigravityUsageReducer()
         } withDependencies: {
-            $0.antigravityUsageClient.fetch = { throw AntigravityUsageError.timeout }
+            $0.antigravityUsageClient.fetch = { _ in throw AntigravityUsageError.timeout }
         }
         await store.send(.task) { $0.isRefreshing = true }
         await store.receive(\.usageResponse) {
@@ -202,7 +237,7 @@ struct AntigravityUsageReducerTests {
         let store = TestStore(initialState: AntigravityUsageReducer.State()) {
             AntigravityUsageReducer()
         } withDependencies: {
-            $0.antigravityUsageClient.fetch = { try await Task.sleep(for: .seconds(30)); return Self.snapshot() }
+            $0.antigravityUsageClient.fetch = { _ in try await Task.sleep(for: .seconds(30)); return Self.snapshot() }
         }
         await store.send(.task) { $0.isRefreshing = true }
         await store.send(.cancel) { $0.isRefreshing = false }

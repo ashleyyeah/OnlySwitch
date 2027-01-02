@@ -23,9 +23,9 @@ public struct AntigravityUsageReducer {
             switch action {
             case .task:
                 guard !state.isRefreshing else { return .none }
-                return refresh(&state)
+                return refresh(&state, forceRefresh: false)
             case .refreshTapped:
-                return refresh(&state)
+                return refresh(&state, forceRefresh: true)
             case let .usageResponse(.success(snapshot)):
                 state.snapshot = snapshot; state.isRefreshing = false; state.isStale = false; state.failure = nil
                 return .none
@@ -42,12 +42,12 @@ public struct AntigravityUsageReducer {
         }
     }
 
-    private func refresh(_ state: inout State) -> Effect<Action> {
+    private func refresh(_ state: inout State, forceRefresh: Bool) -> Effect<Action> {
         state.isRefreshing = true
         state.failure = nil
         return .run { [client] send in
             do {
-                let snapshot = try await client.fetch()
+                let snapshot = try await client.fetch(forceRefresh)
                 try Task.checkCancellation()
                 await send(.usageResponse(.success(snapshot)))
             } catch is CancellationError {

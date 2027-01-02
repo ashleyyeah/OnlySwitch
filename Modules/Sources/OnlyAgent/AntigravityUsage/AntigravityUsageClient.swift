@@ -3,12 +3,12 @@ import DependenciesMacros
 
 @DependencyClient
 public struct AntigravityUsageClient: Sendable {
-    public var fetch: @Sendable () async throws -> AntigravityUsageSnapshot
+    public var fetch: @Sendable (_ forceRefresh: Bool) async throws -> AntigravityUsageSnapshot
 }
 
 extension AntigravityUsageClient: DependencyKey {
-    public static let liveValue = Self(fetch: { try await AntigravityUsageService.shared.fetch() })
-    public static let testValue = Self(fetch: { throw AntigravityUsageError.unsupported })
+    public static let liveValue = Self(fetch: { try await AntigravityUsageService.shared.fetch(forceRefresh: $0) })
+    public static let testValue = Self(fetch: { _ in throw AntigravityUsageError.unsupported })
 }
 
 public extension DependencyValues {

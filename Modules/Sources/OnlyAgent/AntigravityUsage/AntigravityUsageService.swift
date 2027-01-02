@@ -4,19 +4,35 @@ actor AntigravityUsageService {
     static let shared = AntigravityUsageService()
 
     private static let timeoutNanoseconds: UInt64 = 15_000_000_000
+    static let defaultCacheTTL: TimeInterval = 5 * 60
     private static let authKeywords = ["login", "not signed in", "unauthenticated", "auth", "credential"]
 
     private let runner: @Sendable () async throws -> Data
     private let now: @Sendable () -> Date
+    private let cacheTTL: TimeInterval
+    private var cachedSnapshot: AntigravityUsageSnapshot?
 
-    init(runner: (@Sendable () async throws -> Data)? = nil, now: (@Sendable () -> Date)? = nil) {
+    init(
+        runner: (@Sendable () async throws -> Data)? = nil,
+        now: (@Sendable () -> Date)? = nil,
+        cacheTTL: TimeInterval = defaultCacheTTL
+    ) {
         self.runner = runner ?? { try await Self.runCLI() }
         self.now = now ?? { Date() }
+        self.cacheTTL = cacheTTL
     }
 
-    func fetch() async throws -> AntigravityUsageSnapshot {
+    func fetch(forceRefresh: Bool = false) async throws -> AntigravityUsageSnapshot {
+        let currentTime = now()
+        if !forceRefresh,
+           let cached = cachedSnapshot,
+           currentTime.timeIntervalSince(cached.fetchedAt) < cacheTTL {
+            return cached
+        }
         let data = try await runner()
-        return try AntigravityUsageResponse.decode(data, fetchedAt: now())
+        let snapshot = try AntigravityUsageResponse.decode(data, fetchedAt: now())
+        cachedSnapshot = snapshot
+        return snapshot
     }
 
     // MARK: Locating the CLI
