@@ -119,7 +119,7 @@ struct TabVisibilitySettingsTests {
     @Test func tabVisibilitySwitchesAreDeprecatedButKeepStableIdentifiers() {
         let deprecated: Set<SwitchType> = [
             .authenticator, .soundMixer, .systemMonitor, .codexUsage,
-            .claudeUsage, .aphrodite, .xcodeCleaner, .appUninstaller,
+            .claudeUsage, .antigravityUsage, .aphrodite, .xcodeCleaner, .appUninstaller,
         ]
         #expect(SwitchType.deprecatedTabVisibilitySwitches == deprecated)
         #expect(SwitchType.offeredCases.allSatisfy { !deprecated.contains($0) })

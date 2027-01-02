@@ -150,7 +150,7 @@ extension SwitchType {
     /// so these cases stay for stored identifiers but are no longer offered as switches.
     public static let deprecatedTabVisibilitySwitches: Set<SwitchType> = [
         .authenticator, .soundMixer, .systemMonitor, .codexUsage,
-        .claudeUsage, .aphrodite, .xcodeCleaner, .appUninstaller,
+        .claudeUsage, .antigravityUsage, .aphrodite, .xcodeCleaner, .appUninstaller,
     ]
 
     public var isDeprecatedTabVisibilitySwitch: Bool {

@@ -105,7 +105,7 @@ struct AntigravityUsageResponseTests {
     }
 
     @Test func quotaWindowClampsAndRejectsNonFinite() {
-        #expect(AntigravityQuotaWindow.remainingPercent(fromRemainingFraction: -.inf) == nil)
+        #expect(AntigravityQuotaWindow.remainingPercent(fromRemainingFraction: -.infinity) == nil)
         #expect(AntigravityQuotaWindow.remainingPercent(fromRemainingFraction: .nan) == nil)
         #expect(AntigravityQuotaWindow(remainingPercent: 150, resetAt: nil).remainingPercent == 100)
         #expect(AntigravityQuotaWindow(remainingPercent: -5, resetAt: nil).remainingPercent == 0)
@@ -142,7 +142,7 @@ struct AntigravityUsageServiceTests {
         let service = AntigravityUsageService(
             runner: {
                 calls.withValue { $0 += 1 }
-                return Data(AntigravityUsageResponseTests.fullPayload.utf8)
+                return AntigravityUsageResponseTests.fullPayload
             },
             now: { currentDate.value }
         )
@@ -168,7 +168,7 @@ struct AntigravityUsageServiceTests {
 
 @MainActor
 struct AntigravityUsageReducerTests {
-    private static func snapshot(fetchedAt: Date = .init(timeIntervalSince1970: 1_700_000_000)) -> AntigravityUsageSnapshot {
+    private nonisolated static func snapshot(fetchedAt: Date = .init(timeIntervalSince1970: 1_700_000_000)) -> AntigravityUsageSnapshot {
         .init(
             description: nil,
             groups: [.init(id: "Gemini Models", name: "Gemini Models", description: nil, buckets: [
