@@ -47,8 +47,10 @@ public struct AntigravityUsageSnapshot: Codable, Equatable, Sendable {
     public let session: AntigravityQuotaWindow?
     public let weekly: AntigravityQuotaWindow?
     public let fetchedAt: Date
-    public init(description: String?, groups: [AntigravityUsageGroup], session: AntigravityQuotaWindow?, weekly: AntigravityQuotaWindow?, fetchedAt: Date) {
-        self.description = description; self.groups = groups; self.session = session; self.weekly = weekly; self.fetchedAt = fetchedAt
+    /// The account's plan, such as "Google AI Pro".
+    public internal(set) var plan: String?
+    public init(description: String?, groups: [AntigravityUsageGroup], session: AntigravityQuotaWindow?, weekly: AntigravityQuotaWindow?, fetchedAt: Date, plan: String? = nil) {
+        self.description = description; self.groups = groups; self.session = session; self.weekly = weekly; self.fetchedAt = fetchedAt; self.plan = plan
     }
 }
 

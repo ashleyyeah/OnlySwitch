@@ -17,15 +17,16 @@ public struct AntigravityUsageView: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(alignment: .firstTextBaseline) {
-                Image(systemName: "sparkles")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 28, height: 28)
-                    .background(.tint, in: RoundedRectangle(cornerRadius: 8))
+                Image("antigravity", bundle: .module)
+                    .resizable().scaledToFit().frame(width: 28, height: 28)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Antigravity Usage".localized()).font(.title2.weight(.semibold))
-                    Text("Uses your local agy CLI session".localized()).foregroundStyle(.secondary)
+                    if let plan = store.snapshot?.plan {
+                        Text(plan).font(.headline).accessibilityLabel("Current plan: %@".localizeWithFormat(arguments: plan))
+                    } else {
+                        Text("Uses your local agy CLI session".localized()).foregroundStyle(.secondary)
+                    }
                 }
                 Spacer()
                 Button("Refresh".localized(), systemImage: "arrow.clockwise") { store.send(.refreshTapped) }.disabled(store.isRefreshing)

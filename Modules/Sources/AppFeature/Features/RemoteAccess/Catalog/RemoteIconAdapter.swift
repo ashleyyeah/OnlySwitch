@@ -59,8 +59,7 @@ enum RemoteIconAdapter {
              .spotify, .applemusic, .hideMenubarIcons, .trueTone, .topSticker, .aiCommender:
             nil
         // Brand logos are sent as template PNGs so the remote shows the same icon as the Mac.
-        case .claudeUsage, .codexUsage: nil
-        case .antigravityUsage: "sparkles"
+        case .claudeUsage, .codexUsage, .antigravityUsage: nil
         case .topNotch: nil
         case .mute: "speaker.wave.2.circle"
         case .keepAwake: "lock.slash"

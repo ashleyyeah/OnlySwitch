@@ -1,14 +1,16 @@
 import Foundation
 
 actor AntigravityUsageService {
-    static let shared = AntigravityUsageService(store: .userDefaults(.standard))
+    static let shared = AntigravityUsageService(planReader: { await readPlan() }, store: .userDefaults(.standard))
 
     private static let timeoutNanoseconds: UInt64 = 15_000_000_000
     static let defaultCacheTTL: TimeInterval = 5 * 60
     static let defaultFailureBackoff: TimeInterval = 5 * 60
+    private static let planCheckInterval: TimeInterval = 60 * 60
     private static let authKeywords = ["login", "not signed in", "unauthenticated", "auth", "credential"]
 
     private let runner: @Sendable () async throws -> Data
+    private let planReader: @Sendable () async -> String?
     private let now: @Sendable () -> Date
     private let cacheTTL: TimeInterval
     private let failureBackoff: TimeInterval
@@ -16,16 +18,19 @@ actor AntigravityUsageService {
     private var cachedSnapshot: AntigravityUsageSnapshot?
     private var didLoadStore = false
     private var lastFailureAt: Date?
+    private var planCheckedAt: Date?
     private var inFlight: Task<AntigravityUsageSnapshot, any Error>?
 
     init(
         runner: (@Sendable () async throws -> Data)? = nil,
+        planReader: @escaping @Sendable () async -> String? = { nil },
         now: (@Sendable () -> Date)? = nil,
         cacheTTL: TimeInterval = defaultCacheTTL,
         failureBackoff: TimeInterval = defaultFailureBackoff,
         store: AntigravityUsageStore = .none
     ) {
         self.runner = runner ?? { try await Self.runCLI() }
+        self.planReader = planReader
         self.now = now ?? { Date() }
         self.cacheTTL = cacheTTL
         self.failureBackoff = failureBackoff
@@ -79,15 +84,26 @@ actor AntigravityUsageService {
         defer { inFlight = nil }
         do {
             let data = try await runner()
-            let snapshot = try AntigravityUsageResponse.decode(data, fetchedAt: now())
+            var snapshot = try AntigravityUsageResponse.decode(data, fetchedAt: now())
+            snapshot.plan = cached()?.plan
             replaceSnapshot(with: snapshot)
             lastFailureAt = nil
+            // Only after a successful run, which proves the account is signed in.
+            if planCheckedAt.map({ isRecent($0, within: Self.planCheckInterval) }) != true {
+                let plan = await planReader()
+                planCheckedAt = now()
+                if let plan {
+                    snapshot.plan = plan
+                    replaceSnapshot(with: snapshot)
+                }
+            }
             return snapshot
         } catch {
             lastFailureAt = now()
             switch error as? AntigravityUsageError {
             case .signedOut, .cliNotFound:
                 replaceSnapshot(with: nil)
+                planCheckedAt = nil
             default: break
             }
             throw error
@@ -116,6 +132,11 @@ actor AntigravityUsageService {
             URL(fileURLWithPath: home + "/.antigravity/bin/agy"),
         ]
         return candidates.first { fileManager.isExecutableFile(atPath: $0.path) }
+    }
+
+    private static func readPlan() async -> String? {
+        guard let executableURL = locateCLI() else { return nil }
+        return await AntigravityPlanReader.read(executableURL: executableURL)
     }
 
     // MARK: Running the CLI
@@ -193,12 +214,7 @@ actor AntigravityUsageService {
             }
         } onCancel: {
             // Callers share this run, so a CLI that ignores the request must not hold it open.
-            guard process.isRunning else { return }
-            process.terminate()
-            Task.detached {
-                try? await Task.sleep(for: .seconds(1))
-                if process.isRunning { kill(process.processIdentifier, SIGKILL) }
-            }
+            process.stop()
         }
 
         // Give the readability handlers a moment to deliver trailing chunks.
